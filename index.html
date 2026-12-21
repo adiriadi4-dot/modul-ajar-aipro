@@ -221,7 +221,11 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-blue-50/80 p-4 rounded-xl border border-blue-100">
               <div>
                 <label class="block text-xs font-bold text-blue-950 mb-1">Pertemuan Modul Ajar <span class="text-red-500">*</span></label>
-                <input type="number" id="f-pertemuan" value="3" min="1" max="16" required class="w-full border border-blue-200 rounded-xl px-3 py-2 text-sm bg-white font-bold" />
+                <input type="number" id="f-pertemuan" value="3" min="1" max="32" required class="w-full border border-blue-200 rounded-xl px-3 py-2 text-sm bg-white font-bold" />
+                <div class="flex items-center justify-between mt-1">
+                  <span id="calc-pertemuan-hint" class="text-[10px] text-blue-700 font-semibold">Otomatis dari materi: -</span>
+                  <button type="button" id="btn-sync-pertemuan" class="text-[10px] font-bold text-blue-800 underline hover:text-blue-950">Sinkronkan</button>
+                </div>
               </div>
               <div>
                 <label class="block text-xs font-bold text-blue-950 mb-1">JP per Minggu / Pertemuan <span class="text-red-500">*</span></label>
@@ -240,6 +244,66 @@
                   <option value="Inquiry Learning">Inquiry Learning</option>
                   <option value="Kombinasi PBL, PjBL, Inquiry & Discovery">Kombinasi PBL, PjBL & Inquiry</option>
                 </select>
+              </div>
+            </div>
+
+            <!-- INPUT MANUAL ANALISIS ALOKASI WAKTU & MATERI (UNTUK MEMBEDAKAN KELAS 11 & 12 FASE F) -->
+            <div class="bg-indigo-50/70 p-4 rounded-xl border border-indigo-200 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label class="text-xs font-extrabold text-indigo-950 uppercase">Input Manual Analisis Alokasi Waktu & Materi (Kelas 11 & 12 Fase F)</label>
+                  <p class="text-[11px] text-indigo-700">Isi materi & JP manual agar kelas 11 dan 12 dengan fase yang sama memiliki materi berbeda. Jumlah pertemuan modul ajar dapat mengikuti banyak materi & total JP.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <label class="inline-flex items-center gap-1.5 text-xs font-bold bg-white px-3 py-1.5 rounded-lg border border-indigo-200 cursor-pointer">
+                    <input type="checkbox" id="f-auto-pertemuan" checked /> Auto Pertemuan dari Materi & JP
+                  </label>
+                  <button type="button" id="btn-toggle-manual-aw" class="text-xs font-bold bg-indigo-700 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-800">
+                    📅 Atur Bulan Efektif
+                  </button>
+                </div>
+              </div>
+
+              <!-- Daftar Materi Manual -->
+              <div class="bg-white rounded-xl border border-indigo-200 p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800">Daftar Materi Manual (Semester 1 & 2)</span>
+                  <div class="flex gap-2">
+                    <button type="button" id="btn-add-materi" class="text-xs font-bold bg-emerald-600 text-white px-3 py-1 rounded-lg hover:bg-emerald-700">+ Tambah Materi</button>
+                    <button type="button" id="btn-reset-materi" class="text-xs font-bold bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg hover:bg-slate-300">Reset</button>
+                  </div>
+                </div>
+                <div id="manual-materi-list" class="space-y-2"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                  <div id="manual-materi-summary" class="font-bold text-indigo-900">Total Materi: 0 | Total JP Materi: 0 JP</div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-semibold text-slate-600">Cadangan JP:</span>
+                    <input type="number" id="f-cadangan-jp" value="4" min="0" max="60" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tabel Manual Minggu Efektif 12 Bulan (Collapsible) -->
+              <div id="box-manual-bulan" class="hidden bg-white rounded-xl border border-indigo-200 p-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-800">Analisis Minggu Efektif Manual (12 Bulan)</span>
+                  <span id="manual-bulan-summary" class="text-xs font-bold text-emerald-700">Total Minggu Efektif: 0 | Estimasi Jam Efektif: 0 JP</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs border-collapse">
+                    <thead>
+                      <tr class="bg-slate-100 text-slate-700">
+                        <th class="border p-1.5 text-left">Bulan</th>
+                        <th class="border p-1.5 w-16">Sem</th>
+                        <th class="border p-1.5 w-20">Mgg</th>
+                        <th class="border p-1.5 w-24">Tdk Efektif</th>
+                        <th class="border p-1.5 w-20">Efektif</th>
+                        <th class="border p-1.5 text-left">Keterangan</th>
+                      </tr>
+                    </thead>
+                    <tbody id="manual-bulan-tbody"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
@@ -366,7 +430,10 @@
 
       <!-- VIEW 4: RIWAYAT -->
       <section id="view-riwayat" class="view-section hidden max-w-5xl mx-auto space-y-4">
-        <h2 class="text-xl font-extrabold text-slate-900">Riwayat Perangkat Tersimpan</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xl font-extrabold text-slate-900">Riwayat Perangkat Tersimpan</h2>
+          <span id="history-total-size" class="text-xs font-bold bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full">Total Penyimpanan: 0 KB</span>
+        </div>
         <div id="history-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
@@ -389,8 +456,31 @@
     const MONTHS_GANJIL = ["Juli", "Agustus", "September", "Oktober", "November", "Desember"];
     const MONTHS_GENAP = ["Januari", "Februari", "Maret", "April", "Mei", "Juni"];
 
+    const DEFAULT_BULAN_EFEKTIF = [
+      { bulan: "Juli", semester: "1", jumlahMinggu: 5, tidakEfektif: 3, efektif: 2, keterangan: "Libur Tahun Ajaran & MPLS" },
+      { bulan: "Agustus", semester: "1", jumlahMinggu: 4, tidakEfektif: 0, efektif: 4, keterangan: "-" },
+      { bulan: "September", semester: "1", jumlahMinggu: 5, tidakEfektif: 1, efektif: 4, keterangan: "STS/PTS Semester 1" },
+      { bulan: "Oktober", semester: "1", jumlahMinggu: 4, tidakEfektif: 0, efektif: 4, keterangan: "-" },
+      { bulan: "November", semester: "1", jumlahMinggu: 4, tidakEfektif: 0, efektif: 4, keterangan: "-" },
+      { bulan: "Desember", semester: "1", jumlahMinggu: 5, tidakEfektif: 5, efektif: 0, keterangan: "SAS/PAS Semester 1, Rapor & Libur" },
+      { bulan: "Januari", semester: "2", jumlahMinggu: 4, tidakEfektif: 0, efektif: 4, keterangan: "-" },
+      { bulan: "Februari", semester: "2", jumlahMinggu: 4, tidakEfektif: 1, efektif: 3, keterangan: "STS Semester 2" },
+      { bulan: "Maret", semester: "2", jumlahMinggu: 5, tidakEfektif: 1, efektif: 4, keterangan: "Libur Awal/Akhir Puasa" },
+      { bulan: "April", semester: "2", jumlahMinggu: 4, tidakEfektif: 1, efektif: 3, keterangan: "Ujian Sekolah Kelas Akhir" },
+      { bulan: "Mei", semester: "2", jumlahMinggu: 4, tidakEfektif: 0, efektif: 4, keterangan: "-" },
+      { bulan: "Juni", semester: "2", jumlahMinggu: 5, tidakEfektif: 5, efektif: 0, keterangan: "SAT/PAT Semester 2, Rapor & Libur" }
+    ];
+
+    const DEFAULT_MATERI_MANUAL = [
+      { materi: "Materi Pokok 1 (Semester 1)", semester: "1", jp: 6 },
+      { materi: "Materi Pokok 2 (Semester 1)", semester: "1", jp: 6 },
+      { materi: "Materi Pokok 3 (Semester 2)", semester: "2", jp: 6 }
+    ];
+
     let school = JSON.parse(localStorage.getItem("mp_school_v6") || "{}");
     let historyDocs = JSON.parse(localStorage.getItem("mp_history_v6") || "[]");
+    let manualBulanEfektif = JSON.parse(localStorage.getItem("mp_manual_bulan_v6") || "null") || DEFAULT_BULAN_EFEKTIF.map(b => ({ ...b }));
+    let manualMateriList = JSON.parse(localStorage.getItem("mp_manual_materi_v6") || "null") || DEFAULT_MATERI_MANUAL.map(m => ({ ...m }));
     let currentMeta = null;
     let currentData = null;
     let currentTab = "analisis";
@@ -420,6 +510,8 @@
       const savedKey = localStorage.getItem("mp_gemini_key_v6");
       if (savedKey) document.getElementById("f-apikey").value = savedKey;
       populateSchoolForm();
+      renderManualMateriUI();
+      renderManualBulanUI();
       renderHistory();
     }
 
@@ -458,6 +550,153 @@
     document.getElementById("btn-clear-json").addEventListener("click", () => {
       document.getElementById("f-manual-json").value = "";
       document.getElementById("status-error").classList.add("hidden");
+    });
+
+    // =========================================================================
+    // 1B. INPUT MANUAL ANALISIS ALOKASI WAKTU & MATERI + SINKRON PERTEMUAN
+    // =========================================================================
+    function computeRecommendedPertemuan() {
+      const jpPerPertemuan = Math.max(1, Number(document.getElementById("f-jp").value) || 2);
+      const semFocus = document.getElementById("f-semester").value;
+      const filtered = manualMateriList.filter(m => {
+        if (semFocus.includes("Ganjil (1)") && !semFocus.includes("Genap")) return String(m.semester) === "1";
+        if (semFocus.includes("Genap (2)") && !semFocus.includes("Ganjil")) return String(m.semester) === "2";
+        return true;
+      });
+      const sourceList = filtered.length ? filtered : manualMateriList;
+      const totalJp = sourceList.reduce((acc, m) => acc + (Number(m.jp) || 0), 0);
+      const byJp = Math.max(1, Math.ceil(totalJp / jpPerPertemuan));
+      return Math.max(sourceList.length || 1, byJp);
+    }
+
+    function syncPertemuanFromMateri(force = false) {
+      const rec = computeRecommendedPertemuan();
+      const hint = document.getElementById("calc-pertemuan-hint");
+      if (hint) hint.textContent = `Otomatis dari materi: ${rec} pertemuan`;
+      const autoCheck = document.getElementById("f-auto-pertemuan");
+      if (force || (autoCheck && autoCheck.checked)) {
+        document.getElementById("f-pertemuan").value = rec;
+      }
+    }
+
+    function renderManualMateriUI() {
+      const wrap = document.getElementById("manual-materi-list");
+      if (!wrap) return;
+      wrap.innerHTML = "";
+      manualMateriList.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "grid grid-cols-12 gap-2 items-center";
+        row.innerHTML = `
+          <input type="text" value="${(item.materi || "").replace(/"/g, "&quot;")}" placeholder="Nama materi (contoh: Vektor / Gelombang / Teater)" class="col-span-7 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs mat-nama" />
+          <select class="col-span-2 border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white mat-sem">
+            <option value="1" ${String(item.semester) === "1" ? "selected" : ""}>Sem 1</option>
+            <option value="2" ${String(item.semester) === "2" ? "selected" : ""}>Sem 2</option>
+          </select>
+          <input type="number" min="1" max="120" value="${Number(item.jp) || 2}" class="col-span-2 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold mat-jp" title="Alokasi JP" />
+          <button type="button" class="col-span-1 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg py-1.5 text-xs font-bold mat-del" title="Hapus">✕</button>
+        `;
+        row.querySelector(".mat-nama").addEventListener("input", (e) => {
+          manualMateriList[idx].materi = e.target.value;
+          localStorage.setItem("mp_manual_materi_v6", JSON.stringify(manualMateriList));
+        });
+        row.querySelector(".mat-sem").addEventListener("change", (e) => {
+          manualMateriList[idx].semester = e.target.value;
+          localStorage.setItem("mp_manual_materi_v6", JSON.stringify(manualMateriList));
+          updateManualMateriSummary();
+        });
+        row.querySelector(".mat-jp").addEventListener("input", (e) => {
+          manualMateriList[idx].jp = Math.max(1, Number(e.target.value) || 1);
+          localStorage.setItem("mp_manual_materi_v6", JSON.stringify(manualMateriList));
+          updateManualMateriSummary();
+        });
+        row.querySelector(".mat-del").addEventListener("click", () => {
+          if (manualMateriList.length <= 1) return alert("Minimal harus ada 1 materi.");
+          manualMateriList.splice(idx, 1);
+          localStorage.setItem("mp_manual_materi_v6", JSON.stringify(manualMateriList));
+          renderManualMateriUI();
+        });
+        wrap.appendChild(row);
+      });
+      updateManualMateriSummary();
+    }
+
+    function updateManualMateriSummary() {
+      const totalJp = manualMateriList.reduce((acc, m) => acc + (Number(m.jp) || 0), 0);
+      const sumEl = document.getElementById("manual-materi-summary");
+      if (sumEl) sumEl.textContent = `Total Materi: ${manualMateriList.length} | Total JP Materi: ${totalJp} JP`;
+      syncPertemuanFromMateri(false);
+    }
+
+    function renderManualBulanUI() {
+      const tbody = document.getElementById("manual-bulan-tbody");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+      let totEf = 0;
+      manualBulanEfektif.forEach((b, idx) => {
+        const jm = Math.max(0, Number(b.jumlahMinggu) || 0);
+        const te = Math.max(0, Number(b.tidakEfektif) || 0);
+        const ef = Math.max(0, jm - te);
+        b.efektif = ef;
+        totEf += ef;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="border p-1 font-semibold">${b.bulan}</td>
+          <td class="border p-1 text-center font-bold">${b.semester}</td>
+          <td class="border p-1"><input type="number" min="0" max="6" value="${jm}" class="w-full border rounded px-1 py-0.5 text-center b-jm" /></td>
+          <td class="border p-1"><input type="number" min="0" max="6" value="${te}" class="w-full border rounded px-1 py-0.5 text-center b-te" /></td>
+          <td class="border p-1 text-center font-bold b-ef">${ef}</td>
+          <td class="border p-1"><input type="text" value="${(b.keterangan || "").replace(/"/g, "&quot;")}" class="w-full border rounded px-1 py-0.5 b-ket" /></td>
+        `;
+        tr.querySelector(".b-jm").addEventListener("input", (e) => {
+          manualBulanEfektif[idx].jumlahMinggu = Math.max(0, Number(e.target.value) || 0);
+          localStorage.setItem("mp_manual_bulan_v6", JSON.stringify(manualBulanEfektif));
+          renderManualBulanUI();
+        });
+        tr.querySelector(".b-te").addEventListener("input", (e) => {
+          manualBulanEfektif[idx].tidakEfektif = Math.max(0, Number(e.target.value) || 0);
+          localStorage.setItem("mp_manual_bulan_v6", JSON.stringify(manualBulanEfektif));
+          renderManualBulanUI();
+        });
+        tr.querySelector(".b-ket").addEventListener("input", (e) => {
+          manualBulanEfektif[idx].keterangan = e.target.value;
+          localStorage.setItem("mp_manual_bulan_v6", JSON.stringify(manualBulanEfektif));
+        });
+        tbody.appendChild(tr);
+      });
+
+      const jpMinggu = Math.max(1, Number(document.getElementById("f-jp").value) || 2);
+      const sumEl = document.getElementById("manual-bulan-summary");
+      if (sumEl) sumEl.textContent = `Total Minggu Efektif: ${totEf} | Estimasi Jam Efektif: ${totEf * jpMinggu} JP`;
+    }
+
+    document.getElementById("btn-add-materi").addEventListener("click", () => {
+      manualMateriList.push({ materi: `Materi Pokok ${manualMateriList.length + 1}`, semester: manualMateriList.length % 2 === 0 ? "1" : "2", jp: 6 });
+      localStorage.setItem("mp_manual_materi_v6", JSON.stringify(manualMateriList));
+      renderManualMateriUI();
+    });
+
+    document.getElementById("btn-reset-materi").addEventListener("click", () => {
+      manualMateriList = DEFAULT_MATERI_MANUAL.map(m => ({ ...m }));
+      localStorage.setItem("mp_manual_materi_v6", JSON.stringify(manualMateriList));
+      renderManualMateriUI();
+    });
+
+    document.getElementById("btn-toggle-manual-aw").addEventListener("click", () => {
+      document.getElementById("box-manual-bulan").classList.toggle("hidden");
+      renderManualBulanUI();
+    });
+
+    document.getElementById("btn-sync-pertemuan").addEventListener("click", () => {
+      syncPertemuanFromMateri(true);
+    });
+
+    document.getElementById("f-jp").addEventListener("input", () => {
+      syncPertemuanFromMateri(false);
+      renderManualBulanUI();
+    });
+    document.getElementById("f-semester").addEventListener("change", () => {
+      syncPertemuanFromMateri(false);
     });
 
     // =========================================================================
@@ -554,6 +793,7 @@
     // 3. PROMPT TERINTEGRASI: PROTA 1 TAHUN (SEMESTER 1 & 2) + KODE TP SERAGAM
     // =========================================================================
     function getFormMeta() {
+      const cadanganJp = Math.max(0, Number(document.getElementById("f-cadangan-jp")?.value) || 0);
       return {
         kurikulum: document.getElementById("f-kurikulum").value,
         jenjang: document.getElementById("f-jenjang").value,
@@ -565,7 +805,10 @@
         jpPerPertemuan: Number(document.getElementById("f-jp").value),
         durasiJp: Number(document.getElementById("f-durasi").value),
         model: document.getElementById("f-model").value,
-        cpInput: document.getElementById("f-cp").value.trim()
+        cpInput: document.getElementById("f-cp").value.trim(),
+        manualMateri: manualMateriList.map((m, i) => ({ no: i + 1, materi: m.materi, semester: m.semester, jp: Number(m.jp) || 2 })),
+        manualBulan: manualBulanEfektif.map(b => ({ ...b })),
+        cadanganJp
       };
     }
 
@@ -580,6 +823,13 @@
         ? `Gunakan teks Capaian Pembelajaran (CP) / Topik berikut sebagai acuan: "${meta.cpInput}".`
         : `Ambil rumusan Capaian Pembelajaran (CP) resmi terbaru pemerintah (BSKAP Kemendikdasmen / KMA Kemenag) untuk mata pelajaran "${meta.mapel}" jenjang "${meta.jenjang}" kelas "${meta.kelas}" selama 1 tahun ajaran penuh (Semester 1 dan Semester 2).`;
 
+      const daftarMateriManualStr = (meta.manualMateri || [])
+        .map(m => `${m.no}. ${m.materi} (Semester ${m.semester}, ${m.jp} JP)`)
+        .join("; ");
+
+      const bulanEfektifJson = JSON.stringify(meta.manualBulan || DEFAULT_BULAN_EFEKTIF);
+      const distribusiMateriJson = JSON.stringify(meta.manualMateri || []);
+
       return `Anda adalah Pakar Kurikulum Nasional Indonesia. Susun perangkat pembelajaran lengkap dan terintegrasi untuk:
 - Kurikulum: ${meta.kurikulum}
 - Jenjang & Kelas/Fase: ${meta.jenjang} — ${meta.kelas}
@@ -587,22 +837,25 @@
 - Tahun Pelajaran: ${meta.tahunPelajaran}
 - Fokus Semester Modul Ajar & PROMES: ${meta.semester}
 - Alokasi Waktu Modul Ajar: ${meta.jumlahPertemuan} Pertemuan x ${meta.jpPerPertemuan} JP = ${totalJpModul} JP (1 JP = ${meta.durasiJp} menit; setiap pertemuan tepat ${menitPerPertemuan} menit).
+- Daftar Materi Manual (WAJIB DIGUNAKAN untuk membedakan kelas/fase yang sama): ${daftarMateriManualStr}
+- Cadangan JP: ${meta.cadanganJp || 0} JP
 - Model Pembelajaran: ${meta.model}
 - ${instruksiCp}
 
 ATURAN KONSISTENSI MUTLAK (WAJIB DIPATUHI):
 1. **Cakupan 1 Tahun Penuh (Semester 1 & Semester 2) untuk CP-TP, ATP, IKTP, Analisis Alokasi Waktu & PROTA:**
-   - Pecah CP 1 tahun menjadi 6 hingga 8 Tujuan Pembelajaran (TP) yang bernomor kode berurutan untuk Semester 1 dan Semester 2 (contoh untuk kelas X: "10.1.1", "10.1.2", "10.1.3" untuk Semester 1; dan "10.2.1", "10.2.2", "10.2.3" untuk Semester 2).
+   - Pecah CP 1 tahun menjadi TP yang selaras dengan daftar materi manual di atas (${daftarMateriManualStr}) untuk Semester 1 dan Semester 2.
    - Urutkan TP pada "atp" dan "prota" mulai dari materi yang paling mudah (Semester 1) ke materi yang lebih kompleks (Semester 2).
 2. **Kode TP & Rumusan TP HARUS IDENTIK di Seluruh Dokumen:**
    - Teks "kodeTp" dan "tp" pada "analisisCpTp" WAJIB SAMA PERSIS (100% identik kata per kata) dengan yang ada pada "atp", "iktp", "prota", "promes", dan "modulAjar"!
 3. **Analisis Alokasi Waktu & PROTA Wajib 12 Bulan (Juli – Juni, Semester 1 & 2):**
-   - Pada "alokasiWaktu.bulanEfektif", wajib isi lengkap **12 bulan** mulai dari **Juli s.d. Desember (Semester "1")** dan **Januari s.d. Juni (Semester "2")**, lengkap dengan Jumlah Minggu, Minggu Tidak Efektif, Minggu Efektif, dan Keterangan (MPLS, STS/PTS, SAS/PAT, Libur Semester).
-   - Pada "prota", wajib tampilkan seluruh TP **Semester "1" dan Semester "2"** sehingga total JP setahun penuh sesuai dengan jumlah jam efektif pada Analisis Alokasi Waktu (dikurangi JP cadangan).
+   - Pada "alokasiWaktu.bulanEfektif", gunakan data manual berikut: ${bulanEfektifJson}.
+   - Pada "alokasiWaktu.distribusiMateri", gunakan daftar materi manual berikut: ${distribusiMateriJson}.
+   - Pada "prota", wajib tampilkan seluruh TP **Semester "1" dan Semester "2"** yang selaras dengan materi manual.
 4. **PROMES & Modul Ajar Mengikuti Fokus Semester (${meta.semester}):**
    - Jika fokus semester adalah "Ganjil (1)", isi "promes" dengan TP Semester 1 pada bulan Juli–Desember. Jika "Genap (2)", isi "promes" dengan TP Semester 2 pada bulan Januari–Juni. Jika "Ganjil (1) dan Genap (2)", isi keduanya (Juli–Juni).
 5. **Pendekatan Deep Learning & 8 Dimensi Profil Lulusan:** Integrasikan 8 Dimensi Profil Lulusan (Keimanan & Ketakwaan, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi) serta tahap Memahami, Mengaplikasi, Merefleksi dengan nuansa Mindful, Meaningful, Joyful.
-6. **LKPD Berilustrasi SVG:** Buat ${meta.jumlahPertemuan} LKPD (1 per pertemuan) yang merujuk langsung pada Kode TP terkait dan menyertakan ilustrasi <svg viewBox='0 0 420 200' xmlns='http://www.w3.org/2000/svg'>...</svg> (gunakan tanda kutip tunggal di dalam SVG).
+6. **LKPD Berilustrasi SVG:** Buat tepat ${meta.jumlahPertemuan} LKPD (1 per pertemuan, total ${meta.jumlahPertemuan} pertemuan pada "modulAjar.pertemuan" dan ${meta.jumlahPertemuan} item pada "lkpd") yang merujuk langsung pada Kode TP terkait dan menyertakan ilustrasi <svg viewBox='0 0 420 200' xmlns='http://www.w3.org/2000/svg'>...</svg> (gunakan tanda kutip tunggal di dalam SVG).
 7. Keluarkan HANYA objek JSON valid di dalam \`\`\`json ... \`\`\`.
 
 STRUKTUR JSON WAJIB:
@@ -614,7 +867,7 @@ STRUKTUR JSON WAJIB:
       "elemen": "Mengamati",
       "konten": "Materi esensial 1",
       "kompetensi": "Kata kerja operasional",
-      "kodeTp": "10.1.1",
+      "kodeTp": "11.1.1",
       "tp": "Peserta didik mampu..."
     }
   ],
@@ -623,7 +876,7 @@ STRUKTUR JSON WAJIB:
       "no": 1,
       "elemen": "Mengamati",
       "cpFase": "Bunyi CP Fase...",
-      "kodeTp": "10.1.1",
+      "kodeTp": "11.1.1",
       "tp": "Peserta didik mampu... (SAMA PERSIS dengan analisisCpTp)",
       "alokasiWaktu": "6 JP",
       "kataKunci": "Kata kunci materi",
@@ -634,7 +887,7 @@ STRUKTUR JSON WAJIB:
   "iktp": [
     {
       "no": 1,
-      "kodeTp": "10.1.1",
+      "kodeTp": "11.1.1",
       "tp": "Peserta didik mampu... (SAMA PERSIS)",
       "indikator": [
         "Indikator 1...",
@@ -647,32 +900,14 @@ STRUKTUR JSON WAJIB:
   ],
   "alokasiWaktu": {
     "jpPerMinggu": ${meta.jpPerPertemuan},
-    "bulanEfektif": [
-      { "bulan": "Juli", "semester": "1", "jumlahMinggu": 5, "tidakEfektif": 3, "efektif": 2, "keterangan": "Libur Tahun Ajaran & MPLS" },
-      { "bulan": "Agustus", "semester": "1", "jumlahMinggu": 4, "tidakEfektif": 0, "efektif": 4, "keterangan": "-" },
-      { "bulan": "September", "semester": "1", "jumlahMinggu": 5, "tidakEfektif": 1, "efektif": 4, "keterangan": "STS/PTS Semester 1" },
-      { "bulan": "Oktober", "semester": "1", "jumlahMinggu": 4, "tidakEfektif": 0, "efektif": 4, "keterangan": "-" },
-      { "bulan": "November", "semester": "1", "jumlahMinggu": 4, "tidakEfektif": 0, "efektif": 4, "keterangan": "-" },
-      { "bulan": "Desember", "semester": "1", "jumlahMinggu": 5, "tidakEfektif": 5, "efektif": 0, "keterangan": "SAS/PAS Semester 1, Rapor & Libur" },
-      { "bulan": "Januari", "semester": "2", "jumlahMinggu": 4, "tidakEfektif": 0, "efektif": 4, "keterangan": "-" },
-      { "bulan": "Februari", "semester": "2", "jumlahMinggu": 4, "tidakEfektif": 1, "efektif": 3, "keterangan": "STS Semester 2" },
-      { "bulan": "Maret", "semester": "2", "jumlahMinggu": 5, "tidakEfektif": 1, "efektif": 4, "keterangan": "Libur Awal/Akhir Puasa" },
-      { "bulan": "April", "semester": "2", "jumlahMinggu": 4, "tidakEfektif": 1, "efektif": 3, "keterangan": "Ujian Sekolah Kelas Akhir" },
-      { "bulan": "Mei", "semester": "2", "jumlahMinggu": 4, "tidakEfektif": 0, "efektif": 4, "keterangan": "-" },
-      { "bulan": "Juni", "semester": "2", "jumlahMinggu": 5, "tidakEfektif": 5, "efektif": 0, "keterangan": "SAT/PAT Semester 2, Rapor & Libur" }
-    ],
-    "distribusiMateri": [
-      { "no": 1, "materi": "Materi 1 (Semester 1)", "semester": "1", "jp": 18 },
-      { "no": 2, "materi": "Materi 2 (Semester 1)", "semester": "1", "jp": 18 },
-      { "no": 3, "materi": "Materi 3 (Semester 2)", "semester": "2", "jp": 18 },
-      { "no": 4, "materi": "Materi 4 (Semester 2)", "semester": "2", "jp": 14 }
-    ],
-    "cadanganJp": 4
+    "bulanEfektif": ${bulanEfektifJson},
+    "distribusiMateri": ${distribusiMateriJson},
+    "cadanganJp": ${meta.cadanganJp || 0}
   },
   "prota": [
     {
       "no": 1,
-      "kodeTp": "10.1.1",
+      "kodeTp": "11.1.1",
       "tp": "Peserta didik mampu... (SAMA PERSIS)",
       "semester": "1",
       "materi": "Materi 1",
@@ -682,8 +917,8 @@ STRUKTUR JSON WAJIB:
   "promes": [
     {
       "no": 1,
-      "kodeTp": "10.1.1",
-      "materiTp": "10.1.1 - Peserta didik mampu...",
+      "kodeTp": "11.1.1",
+      "materiTp": "11.1.1 - Peserta didik mampu...",
       "jp": 6,
       "jadwalMinggu": [
         { "bulan": "Juli", "minggu": 4, "jp": 2 },
@@ -709,7 +944,7 @@ STRUKTUR JSON WAJIB:
       {
         "pertemuanKe": 1,
         "judul": "Judul Pertemuan",
-        "kodeTp": "10.1.1",
+        "kodeTp": "11.1.1",
         "tpPertemuan": "Tujuan pembelajaran pertemuan ini",
         "pendahuluan": { "menit": ${menitPendahuluan}, "pilar": "Mindful", "langkah": ["Guru membuka kelas dengan salam dan doa", "Guru melakukan apersepsi dan menyampaikan tujuan pembelajaran"] },
         "inti": { "menit": ${menitInti}, "pilar": "Meaningful & Joyful (Memahami, Mengaplikasi, Merefleksi)", "langkah": ["Tahap Memahami: ...", "Tahap Mengaplikasi: ...", "Tahap Merefleksi: ..."] },
@@ -727,9 +962,9 @@ STRUKTUR JSON WAJIB:
   "lkpd": [
     {
       "pertemuanKe": 1,
-      "kodeTp": "10.1.1",
+      "kodeTp": "11.1.1",
       "judul": "Judul Aktivitas LKPD",
-      "tujuan": "Sesuai TP 10.1.1",
+      "tujuan": "Sesuai TP 11.1.1",
       "petunjuk": ["Petunjuk 1...", "Petunjuk 2..."],
       "materiRingkas": "Ringkasan konsep kunci",
       "ilustrasiSvg": "<svg viewBox='0 0 420 200' xmlns='http://www.w3.org/2000/svg'><rect width='420' height='200' rx='12' fill='#eff6ff'/><rect x='45' y='45' width='120' height='110' rx='10' fill='#1d4ed8'/><text x='105' y='105' fill='white' font-size='13' text-anchor='middle' font-family='sans-serif'>Pengamatan</text><line x1='170' y1='100' x2='245' y2='100' stroke='#0284c7' stroke-width='4'/><polygon points='245,92 260,100 245,108' fill='#0284c7'/><rect x='265' y='45' width='120' height='110' rx='10' fill='#0d9488'/><text x='325' y='105' fill='white' font-size='13' text-anchor='middle' font-family='sans-serif'>Analisis Data</text></svg>",
@@ -812,6 +1047,36 @@ STRUKTUR JSON WAJIB:
           throw new Error("Data perangkat belum lengkap. Pastikan seluruh jawaban JSON AI sudah tersalin.");
         }
 
+        // Pastikan analisis alokasi waktu & distribusi materi menghormati input manual pengguna
+        parsed.alokasiWaktu = parsed.alokasiWaktu || {};
+        parsed.alokasiWaktu.jpPerMinggu = meta.jpPerPertemuan;
+        parsed.alokasiWaktu.bulanEfektif = meta.manualBulan;
+        parsed.alokasiWaktu.distribusiMateri = meta.manualMateri;
+        parsed.alokasiWaktu.cadanganJp = meta.cadanganJp;
+
+        // Sinkronkan jumlah pertemuan modul ajar dengan input pertemuan (yang bergantung materi & JP)
+        parsed.modulAjar.pertemuan = parsed.modulAjar.pertemuan || [];
+        if (parsed.modulAjar.pertemuan.length > meta.jumlahPertemuan) {
+          parsed.modulAjar.pertemuan = parsed.modulAjar.pertemuan.slice(0, meta.jumlahPertemuan);
+        } else if (parsed.modulAjar.pertemuan.length < meta.jumlahPertemuan) {
+          const base = parsed.modulAjar.pertemuan[parsed.modulAjar.pertemuan.length - 1] || {
+            judul: meta.manualMateri[0]?.materi || meta.mapel,
+            kodeTp: parsed.atp?.[0]?.kodeTp || "TP.1",
+            tpPertemuan: parsed.atp?.[0]?.tp || "Melanjutkan pencapaian tujuan pembelajaran.",
+            pendahuluan: { menit: 15, pilar: "Mindful", langkah: ["Pembukaan & apersepsi"] },
+            inti: { menit: Math.max(15, meta.jpPerPertemuan * meta.durasiJp - 30), pilar: "Meaningful & Joyful", langkah: ["Eksplorasi materi & diskusi"] },
+            penutup: { menit: 15, langkah: ["Refleksi & penutup"] }
+          };
+          for (let i = parsed.modulAjar.pertemuan.length; i < meta.jumlahPertemuan; i++) {
+            const matRef = meta.manualMateri[i % Math.max(1, meta.manualMateri.length)];
+            parsed.modulAjar.pertemuan.push({
+              ...JSON.parse(JSON.stringify(base)),
+              pertemuanKe: i + 1,
+              judul: matRef ? `${matRef.materi} (Lanjutan)` : `${base.judul} (Pertemuan ${i + 1})`
+            });
+          }
+        }
+
         currentMeta = meta;
         currentData = parsed;
 
@@ -839,7 +1104,6 @@ STRUKTUR JSON WAJIB:
     }
 
     function headerHtml(judulDok, mode = "default") {
-      // mode: "default" (sesuai pilihan), "tahunan" (Ganjil (1) dan Genap (2)), "modul"
       const logoCell = school.logoDataUrl
         ? `<td width="13%" style="text-align:center;"><img src="${school.logoDataUrl}" style="max-height:66px; max-width:66px; margin:0 auto;" /></td>`
         : "";
@@ -907,7 +1171,6 @@ STRUKTUR JSON WAJIB:
       const d = currentData;
       let html = "";
 
-      // 1. ANALISIS CP MENJADI TP (1 TAHUN: SEMESTER 1 & 2)
       if (tab === "analisis") {
         html += headerHtml("ANALISIS CP MENJADI TP", "tahunan");
         const rows = d.analisisCpTp || [];
@@ -922,7 +1185,6 @@ STRUKTUR JSON WAJIB:
         html += `</tbody></table>` + signatureHtml();
       }
 
-      // 2. ALUR TUJUAN PEMBELAJARAN / ATP (1 TAHUN: SEMESTER 1 & 2)
       if (tab === "atp") {
         html += headerHtml("ALUR TUJUAN PEMBELAJARAN", "tahunan");
         html += `<table><thead><tr><th width="4%">NO</th><th width="11%">Elemen</th><th width="20%">CP Fase</th><th width="6%">Kode</th><th width="23%">Tujuan Pembelajaran</th><th width="7%">Alokasi Waktu</th><th width="10%">Kata Frasa Kunci</th><th width="10%">Dimensi Profil Lulusan</th><th width="9%">Materi Ajar</th></tr></thead><tbody>`;
@@ -932,7 +1194,6 @@ STRUKTUR JSON WAJIB:
         html += `</tbody></table>` + signatureHtml();
       }
 
-      // 3. INDIKATOR KETERCAPAIAN TUJUAN PEMBELAJARAN / IKTP (1 TAHUN: SEMESTER 1 & 2)
       if (tab === "iktp") {
         html += headerHtml("INDIKATOR KETERCAPAIAN TUJUAN PEMBELAJARAN (IKTP)", "tahunan");
         html += `<table><thead><tr><th width="4%">NO</th><th width="7%">KODE</th><th width="28%">ATP (TUJUAN PEMBELAJARAN)</th><th width="41%">INDIKATOR</th><th width="20%">KETERANGAN</th></tr></thead><tbody>`;
@@ -952,7 +1213,6 @@ STRUKTUR JSON WAJIB:
         </div>` + signatureHtml();
       }
 
-      // 4. ANALISIS ALOKASI WAKTU (1 TAHUN: SEMESTER 1 & 2)
       if (tab === "alokasi") {
         html += headerHtml("ANALISIS ALOKASI WAKTU", "tahunan");
         const aw = d.alokasiWaktu || {};
@@ -989,7 +1249,6 @@ STRUKTUR JSON WAJIB:
         html += `<tr class="font-bold bg-slate-100"><td colspan="3" class="text-center">Jumlah</td><td class="text-center">${sumJpMat + cad} JP</td></tr></tbody></table>` + signatureHtml();
       }
 
-      // 5. PROGRAM TAHUNAN / PROTA (SELALU 1 TAHUN: SEMESTER 1 DAN SEMESTER 2)
       if (tab === "prota") {
         html += headerHtml("PROGRAM TAHUNAN", "tahunan");
         let totProta = 0;
@@ -1001,7 +1260,6 @@ STRUKTUR JSON WAJIB:
         html += `<tr class="font-bold bg-slate-100"><td colspan="5" class="text-center">TOTAL ALOKASI WAKTU 1 TAHUN (SEMESTER 1 & 2)</td><td class="text-center">${totProta} JP</td></tr></tbody></table>` + signatureHtml();
       }
 
-      // 6. PROGRAM SEMESTER (PROMES MATRIKS BULAN & MINGGU DENGAN BLOK JP)
       if (tab === "promes") {
         html += headerHtml("PROGRAM SEMESTER (PROMES)", "default");
         const months = getPromesMonths();
@@ -1032,7 +1290,6 @@ STRUKTUR JSON WAJIB:
         html += `<table><thead>${head1}${head2}</thead><tbody>${bodyRows}</tbody></table>` + signatureHtml();
       }
 
-      // 7. MODUL AJAR LENGKAP
       if (tab === "modul") {
         const m = d.modulAjar;
         html += headerHtml("MODUL AJAR", "modul");
@@ -1096,7 +1353,6 @@ STRUKTUR JSON WAJIB:
           </div>` + signatureHtml();
       }
 
-      // 8. LKPD BERILUSTRASI
       if (tab === "lkpd") {
         (d.lkpd || []).forEach((item, i) => {
           html += `
@@ -1263,7 +1519,6 @@ STRUKTUR JSON WAJIB:
 
       const children = [];
 
-      // KOP SURAT + LOGO
       const kopRowCells = [];
       const logoColDxa = school.logoDataUrl ? Math.round(0.12 * totalTableWidthDxa) : 0;
       const textColDxa = totalTableWidthDxa - logoColDxa;
@@ -1656,7 +1911,6 @@ STRUKTUR JSON WAJIB:
         }
       }
 
-      // PENGESAHAN KEPALA SEKOLAH & GURU
       const halfWidth = Math.round(totalTableWidthDxa / 2);
       const tgl = school.tanggal || ".................... 2026";
       const kota = school.kota || "Tempat";
@@ -1733,7 +1987,6 @@ STRUKTUR JSON WAJIB:
       window.print();
     });
 
-    // EKSPOR EXCEL ASLI (.XLSX) UNTUK ALOKASI WAKTU (1 TAHUN), PROTA (1 TAHUN) & PROMES
     document.getElementById("btn-excel").addEventListener("click", () => {
       if (!currentData || !window.XLSX) return;
       const wb = window.XLSX.utils.book_new();
@@ -1799,22 +2052,45 @@ STRUKTUR JSON WAJIB:
     });
 
     // =========================================================================
-    // 6. RIWAYAT DOKUMEN
+    // 6. RIWAYAT DOKUMEN + UKURAN PENYIMPANAN
     // =========================================================================
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return "0 B";
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function getItemStorageBytes(item) {
+      try {
+        return new Blob([JSON.stringify(item)]).size;
+      } catch {
+        return JSON.stringify(item).length;
+      }
+    }
+
     function renderHistory() {
       const grid = document.getElementById("history-grid");
+      const totalEl = document.getElementById("history-total-size");
       if (!historyDocs.length) {
+        if (totalEl) totalEl.textContent = "Total Penyimpanan: 0 B";
         grid.innerHTML = `<div class="text-xs text-slate-500">Belum ada perangkat pembelajaran tersimpan.</div>`;
         return;
       }
       grid.innerHTML = "";
+      let totalBytes = 0;
       historyDocs.forEach((item, idx) => {
+        const bytes = getItemStorageBytes(item);
+        totalBytes += bytes;
         const div = document.createElement("div");
         div.className = "bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2";
         div.innerHTML = `
-          <div class="flex justify-between items-center">
+          <div class="flex justify-between items-center gap-2">
             <span class="text-[11px] font-bold bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full">${item.meta.kurikulum}</span>
-            <span class="text-[11px] text-slate-400">${item.createdAt}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">${formatBytes(bytes)}</span>
+              <span class="text-[11px] text-slate-400">${item.createdAt}</span>
+            </div>
           </div>
           <div class="font-extrabold text-sm text-slate-900">${item.meta.mapel} — ${item.meta.kelas}</div>
           <div class="text-xs text-slate-500">PROTA 1 Tahun • Modul ${item.meta.semester} (${item.meta.jumlahPertemuan} Pertemuan)</div>
@@ -1835,6 +2111,7 @@ STRUKTUR JSON WAJIB:
         });
         grid.appendChild(div);
       });
+      if (totalEl) totalEl.textContent = `Total Penyimpanan: ${formatBytes(totalBytes)} (${historyDocs.length} item)`;
     }
   </script>
 </body>
