@@ -291,7 +291,6 @@
             <button data-tab="lkpd" class="tab-doc px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">7. LKPD</button>
           </div>
 
-          <!-- TOMBOL PILIHAN MODUL TERPISAH (MODUL 1: FLUIDA, MODUL 2: TERMODINAMIKA, DST.) -->
           <div id="modul-selector-bar" class="hidden flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
             <span class="text-xs font-extrabold text-slate-700">Pilih Modul Ajar:</span>
             <div id="modul-selector-buttons" class="flex flex-wrap gap-1.5"></div>
@@ -314,10 +313,30 @@
         </div>
       </section>
 
-      <!-- VIEW 3: SEKOLAH -->
+      <!-- VIEW 3: SEKOLAH & UPLOAD LOGO -->
       <section id="view-sekolah" class="view-section hidden max-w-3xl mx-auto">
         <div class="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm">
-          <h2 class="text-xl font-extrabold text-slate-900 mb-4">Identitas & Logo Sekolah / Madrasah</h2>
+          <h2 class="text-xl font-extrabold text-slate-900 mb-1">Identitas & Logo Sekolah / Madrasah</h2>
+          <p class="text-xs text-slate-500 mb-5">Logo dan identitas ini otomatis tercetak di kop surat preview & file Word (.docx).</p>
+
+          <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row items-center gap-4">
+            <div class="w-24 h-24 rounded-xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 p-1">
+              <img id="logo-preview" src="" alt="Logo" class="hidden max-w-full max-h-full object-contain" />
+              <span id="logo-placeholder" class="text-[11px] text-slate-400 text-center font-semibold">Belum ada logo</span>
+            </div>
+            <div class="flex-1 space-y-2 text-center sm:text-left">
+              <div class="text-sm font-bold text-slate-900">Logo Sekolah / Instansi (PNG / JPG / WEBP)</div>
+              <p class="text-xs text-slate-600">Unggah logo sekolah agar kop surat perangkat ajar tampil resmi.</p>
+              <div class="flex flex-wrap justify-center sm:justify-start gap-2">
+                <label class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer transition">
+                  📤 Pilih File Logo
+                  <input type="file" id="s-logo-input" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                </label>
+                <button type="button" id="btn-remove-logo" class="bg-red-50 text-red-600 text-xs font-bold px-3 py-2 rounded-lg hover:bg-red-100">Hapus Logo</button>
+              </div>
+            </div>
+          </div>
+
           <form id="school-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label class="block text-xs font-bold mb-1">Nama Yayasan / Dinas</label><input id="s-yayasan" class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
             <div><label class="block text-xs font-bold mb-1">Nama Sekolah / Madrasah <span class="text-red-500">*</span></label><input id="s-nama" required class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
@@ -331,7 +350,7 @@
             <div><label class="block text-xs font-bold mb-1">Nama Kepala Sekolah <span class="text-red-500">*</span></label><input id="s-kepsek" required class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
             <div><label class="block text-xs font-bold mb-1">NIP Kepala Sekolah</label><input id="s-nip-kepsek" class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
             <div class="md:col-span-2 pt-2">
-              <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-3 rounded-xl text-sm shadow">💾 Simpan Identitas Sekolah</button>
+              <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-3 rounded-xl text-sm shadow">💾 Simpan Identitas & Logo Sekolah</button>
             </div>
           </form>
         </div>
@@ -393,8 +412,28 @@
     let currentMeta = null;
     let currentData = null;
     let currentTab = "analisis";
-    let currentModulIndex = 0; // 0 = Modul 1 (Fluida), 1 = Modul 2 (Termodinamika), dst.
+    let currentModulIndex = 0;
     let editEnabled = false;
+
+    const toReadableText = (val) => {
+      if (val == null) return "-";
+      if (typeof val === "string" || typeof val === "number") return String(val);
+      if (Array.isArray(val)) return val.map(toReadableText).filter(Boolean).join("; ");
+      if (typeof val === "object") {
+        return Object.entries(val).map(([k, v]) => `${k}: ${toReadableText(v)}`).join(" — ");
+      }
+      return String(val);
+    };
+
+    const formatGlosarium = (list) => {
+      if (!Array.isArray(list) || !list.length) return "-";
+      return list.map((g) => {
+        if (typeof g === "string") return g;
+        const istilah = g?.istilah ?? g?.term ?? g?.kata ?? g?.konsep ?? "Istilah";
+        const definisi = g?.definisi ?? g?.arti ?? g?.makna ?? g?.penjelasan ?? g?.deskripsi ?? "-";
+        return `${istilah}: ${toReadableText(definisi)}`;
+      }).join("; ");
+    };
 
     const savedSession = JSON.parse(localStorage.getItem("mp_session_v8") || "null");
     if (savedSession && savedSession.email) showApp(savedSession.email);
@@ -515,7 +554,59 @@
     });
     document.getElementById("f-jp").addEventListener("input", renderManualMateriUI);
 
+    function updateLogoPreviewUI() {
+      const img = document.getElementById("logo-preview");
+      const ph = document.getElementById("logo-placeholder");
+      if (!img || !ph) return;
+      if (school.logoDataUrl) {
+        img.src = school.logoDataUrl;
+        img.classList.remove("hidden");
+        ph.classList.add("hidden");
+      } else {
+        img.src = "";
+        img.classList.add("hidden");
+        ph.classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("s-logo-input").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxDim = 180;
+          let w = img.width, h = img.height;
+          if (w > h) { if (w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; } }
+          else { if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; } }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          school.logoDataUrl = canvas.toDataURL("image/png");
+          school.logoWidth = w;
+          school.logoHeight = h;
+          localStorage.setItem("mp_school_v8", JSON.stringify(school));
+          updateLogoPreviewUI();
+          if (currentData) renderDocTab(currentTab);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("btn-remove-logo").addEventListener("click", () => {
+      delete school.logoDataUrl;
+      delete school.logoWidth;
+      delete school.logoHeight;
+      localStorage.setItem("mp_school_v8", JSON.stringify(school));
+      updateLogoPreviewUI();
+      if (currentData) renderDocTab(currentTab);
+    });
+
     function populateSchoolForm() {
+      updateLogoPreviewUI();
       if (!school.namaSekolah) return;
       document.getElementById("s-yayasan").value = school.namaYayasan || "";
       document.getElementById("s-nama").value = school.namaSekolah || "";
@@ -533,6 +624,7 @@
     document.getElementById("school-form").addEventListener("submit", (e) => {
       e.preventDefault();
       school = {
+        ...school,
         namaYayasan: document.getElementById("s-yayasan").value,
         namaSekolah: document.getElementById("s-nama").value,
         npsn: document.getElementById("s-npsn").value,
@@ -547,7 +639,7 @@
       };
       localStorage.setItem("mp_school_v8", JSON.stringify(school));
       if (currentData) renderDocTab(currentTab);
-      alert("Identitas sekolah tersimpan.");
+      alert("Identitas & Logo sekolah tersimpan.");
     });
 
     function getFormMeta() {
@@ -619,8 +711,12 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
           jp: mat.jp,
           jumlahPertemuan: mat.jumlahPertemuan,
           kodeTp: src.kodeTp || `${meta.semesterCode}.1`,
+          kondisiAwal: src.kondisiAwal || "Peserta didik memahami konsep prasyarat dasar terkait materi.",
+          saranaPrasarana: src.saranaPrasarana || "Buku teks, LKPD, papan tulis, proyektor, alat/bahan praktikum sederhana.",
+          targetPesertaDidik: src.targetPesertaDidik || `Peserta didik reguler kelas ${meta.kelas}`,
           profilLulusan: src.profilLulusan || "Keimanan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Komunikasi",
           pemahamanBermakna: src.pemahamanBermakna || `Memahami konsep dan penerapan ${mat.materi}.`,
+          pertanyaanPemantik: src.pertanyaanPemantik || [`Bagaimana penerapan ${mat.materi} dalam kehidupan sehari-hari?`],
           asesmen: src.asesmen || { diagnostik: "Tanya jawab awal", formatif: "Observasi, LKPD, diskusi", sumatif: "Tes tertulis & proyek" },
           pertemuan,
           diferensiasi: src.diferensiasi || { konten: "Bertingkat", proses: "Pendampingan sesuai kesiapan", produk: "Laporan / poster / prototipe" },
@@ -724,13 +820,17 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
     }
 
     function headerHtml(judulDok, mode = "default") {
+      const logoCell = school.logoDataUrl
+        ? `<td width="13%" style="text-align:center;"><img src="${school.logoDataUrl}" style="max-height:66px; max-width:66px; margin:0 auto;" /></td>`
+        : "";
       const kop = `
         <table class="kop-table">
           <tr>
+            ${logoCell}
             <td style="text-align:center;">
               ${school.namaYayasan ? `<div style="font-weight:bold; font-size:11pt; text-transform:uppercase;">${school.namaYayasan}</div>` : ""}
               <div style="font-weight:bold; font-size:14pt; text-transform:uppercase;">${school.namaSekolah || "NAMA SEKOLAH / MADRASAH"}</div>
-              <div style="font-size:9pt;">${school.alamat || "Alamat Sekolah"} ${school.npsn ? `| NPSN: ${school.npsn}` : ""}</div>
+              <div style="font-size:9pt;">${school.alamat || "Alamat Sekolah"} ${school.npsn ? `| NPSN: ${school.npsn}` : ""} ${school.akreditasi ? `| ${school.akreditasi}` : ""}</div>
             </td>
           </tr>
         </table>`;
@@ -768,45 +868,71 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
         const modList = d.modulAjar?.modulList || [];
         const mod = modList[currentModulIndex] || modList[0];
         if (!mod) return;
-        document.getElementById("hasil-subtitle").textContent = `Menampilkan Modul ${mod.modulKe}: ${mod.materi} (Terpisah)`;
+        const kodeList = toReadableText(mod.kodeTp).split(",").map(s => s.trim()).filter(Boolean);
+        const atpTerkait = (d.atp || []).filter(r => !kodeList.length || kodeList.includes(String(r.kodeTp).trim()));
+        const iktpTerkait = (d.iktp || []).filter(r => !kodeList.length || kodeList.includes(String(r.kodeTp).trim()));
+
+        document.getElementById("hasil-subtitle").textContent = `Menampilkan Modul ${mod.modulKe}: ${mod.materi} (Format Resmi Terintegrasi ATP & IKTP)`;
 
         html += headerHtml(`MODUL AJAR ${mod.modulKe}`, "modul");
         html += `
-          <div class="text-center font-bold text-base uppercase mb-2">MODUL AJAR ${mod.modulKe} — ${mod.materi}</div>
-          <table class="no-border text-sm mb-3">
-            <tr><td width="28%"><b>Satuan Pendidikan</b></td><td width="3%">:</td><td>${school.namaSekolah || "-"}</td></tr>
-            <tr><td><b>Mata Pelajaran</b></td><td>:</td><td>${currentMeta.mapel}</td></tr>
-            <tr><td><b>Kelas / Fase / Semester</b></td><td>:</td><td>${currentMeta.kelas} / ${currentMeta.semester}</td></tr>
-            <tr><td><b>Alokasi Waktu</b></td><td>:</td><td>${mod.jp} JP (${(mod.pertemuan || []).length} Pertemuan @ ${currentMeta.jpPerPertemuan} JP/minggu)</td></tr>
-            <tr><td><b>Kode TP</b></td><td>:</td><td>${mod.kodeTp || "-"}</td></tr>
+          <div class="text-center font-bold text-base uppercase mb-1">MODUL AJAR ${mod.modulKe} — ${mod.materi}</div>
+          <div class="text-center text-xs mb-3">${currentMeta.kurikulum} • Terintegrasi ATP & IKTP</div>
+          <div class="font-bold text-sm uppercase mt-2">I. INFORMASI UMUM</div>
+          <table>
+            <tr><td width="30%"><b>Satuan Pendidikan</b></td><td>${school.namaSekolah || "-"}</td></tr>
+            <tr><td><b>Nama Penyusun / Guru</b></td><td>${school.namaGuru || "-"}</td></tr>
+            <tr><td><b>Tahun Pelajaran</b></td><td>${currentMeta.tahunPelajaran || "-"}</td></tr>
+            <tr><td><b>Mata Pelajaran</b></td><td>${currentMeta.mapel}</td></tr>
+            <tr><td><b>Kelas / Fase / Semester</b></td><td>${currentMeta.kelas} / ${currentMeta.semester}</td></tr>
+            <tr><td><b>Alokasi Waktu</b></td><td>${mod.jp} JP (${(mod.pertemuan || []).length} Pertemuan @ ${currentMeta.jpPerPertemuan} JP/minggu)</td></tr>
+            <tr><td><b>Kode TP (dari ATP)</b></td><td>${kodeList.join(", ") || "-"}</td></tr>
+            <tr><td><b>Kompetensi Awal</b></td><td>${toReadableText(mod.kondisiAwal)}</td></tr>
+            <tr><td><b>Dimensi Profil Lulusan</b></td><td>${toReadableText(mod.profilLulusan)}</td></tr>
+            <tr><td><b>Sarana dan Prasarana</b></td><td>${toReadableText(mod.saranaPrasarana)}</td></tr>
+            <tr><td><b>Target Peserta Didik</b></td><td>${toReadableText(mod.targetPesertaDidik)}</td></tr>
+            <tr><td><b>Model Pembelajaran</b></td><td>${currentMeta.model}</td></tr>
           </table>
-          <div class="space-y-2 text-sm mb-3">
-            <div><b>Dimensi Profil Lulusan:</b> ${mod.profilLulusan}</div>
-            <div><b>Pemahaman Bermakna:</b> ${mod.pemahamanBermakna}</div>
-            <div><b>Asesmen:</b> Diagnostik (${mod.asesmen?.diagnostik || "-"}) | Formatif (${mod.asesmen?.formatif || "-"}) | Sumatif (${mod.asesmen?.sumatif || "-"})</div>
-          </div>`;
+          <div class="font-bold text-sm uppercase mt-3">II. KOMPONEN INTI</div>
+          <table>
+            <tr><td width="30%"><b>Capaian Pembelajaran (CP)</b></td><td>${toReadableText(d.cpUtama || currentMeta.cpInput)}</td></tr>
+            <tr><td><b>Tujuan Pembelajaran (ATP)</b></td><td>${atpTerkait.length ? atpTerkait.map(a => `${a.kodeTp}: ${a.tp}`).join("<br/>") : toReadableText(mod.pemahamanBermakna)}</td></tr>
+            <tr><td><b>Indikator Ketercapaian (IKTP)</b></td><td>${iktpTerkait.length ? iktpTerkait.map(k => `${k.kodeTp}: ${toReadableText(k.indikator)}`).join("<br/>") : "Sesuai dokumen IKTP."}</td></tr>
+            <tr><td><b>Pemahaman Bermakna</b></td><td>${toReadableText(mod.pemahamanBermakna)}</td></tr>
+            <tr><td><b>Pertanyaan Pemantik</b></td><td>${toReadableText(mod.pertanyaanPemantik)}</td></tr>
+            <tr><td><b>Asesmen Diagnostik</b></td><td>${toReadableText(mod.asesmen?.diagnostik)}</td></tr>
+            <tr><td><b>Asesmen Formatif</b></td><td>${toReadableText(mod.asesmen?.formatif)}</td></tr>
+            <tr><td><b>Asesmen Sumatif</b></td><td>${toReadableText(mod.asesmen?.sumatif)}</td></tr>
+          </table>`;
 
         (mod.pertemuan || []).forEach(p => {
           html += `
             <table class="mt-2">
               <thead><tr><th colspan="2" style="text-align:left;">Pertemuan ${p.pertemuanKe} — ${p.judul}</th></tr></thead>
               <tbody>
-                <tr><td width="24%"><b>Tujuan</b></td><td>${p.tpPertemuan || "-"}</td></tr>
-                <tr><td><b>Pendahuluan (${p.pendahuluan?.menit || 15} mnt)</b></td><td>${(p.pendahuluan?.langkah || []).map((s, i) => `${i + 1}. ${s}`).join("<br/>")}</td></tr>
-                <tr><td><b>Inti (${p.inti?.menit || 60} mnt)</b></td><td>${(p.inti?.langkah || []).map((s, i) => `${i + 1}. ${s}`).join("<br/>")}</td></tr>
-                <tr><td><b>Penutup (${p.penutup?.menit || 15} mnt)</b></td><td>${(p.penutup?.langkah || []).map((s, i) => `${i + 1}. ${s}`).join("<br/>")}</td></tr>
+                <tr><td width="24%"><b>Tujuan Pertemuan</b></td><td>${toReadableText(p.tpPertemuan)}</td></tr>
+                <tr><td><b>Pendahuluan (${p.pendahuluan?.menit || 15} mnt)</b></td><td>${(p.pendahuluan?.langkah || []).map((s, i) => `${i + 1}. ${toReadableText(s)}`).join("<br/>")}</td></tr>
+                <tr><td><b>Inti (${p.inti?.menit || 60} mnt)</b></td><td>${(p.inti?.langkah || []).map((s, i) => `${i + 1}. ${toReadableText(s)}`).join("<br/>")}</td></tr>
+                <tr><td><b>Penutup (${p.penutup?.menit || 15} mnt)</b></td><td>${(p.penutup?.langkah || []).map((s, i) => `${i + 1}. ${toReadableText(s)}`).join("<br/>")}</td></tr>
               </tbody>
             </table>`;
         });
 
         html += `
-          <div class="space-y-1.5 text-sm mt-3">
-            <div><b>Diferensiasi:</b> Konten (${mod.diferensiasi?.konten || "-"}) | Proses (${mod.diferensiasi?.proses || "-"}) | Produk (${mod.diferensiasi?.produk || "-"})</div>
-            <div><b>Pengayaan & Remedial:</b> ${mod.pengayaan || "-"} | ${mod.remedial || "-"}</div>
-            <div><b>Refleksi:</b> Guru (${mod.refleksiGuru || "-"}) | Siswa (${mod.refleksiSiswa || "-"})</div>
-            <div><b>Glosarium:</b> ${(mod.glosarium || []).map(g => `${g.istilah}: ${g.definisi}`).join("; ")}</div>
-            <div><b>Daftar Pustaka:</b> ${(mod.daftarPustaka || []).join("; ")}</div>
-          </div>` + signatureHtml();
+          <table>
+            <tr><td width="30%"><b>Diferensiasi Konten</b></td><td>${toReadableText(mod.diferensiasi?.konten)}</td></tr>
+            <tr><td><b>Diferensiasi Proses</b></td><td>${toReadableText(mod.diferensiasi?.proses)}</td></tr>
+            <tr><td><b>Diferensiasi Produk</b></td><td>${toReadableText(mod.diferensiasi?.produk)}</td></tr>
+            <tr><td><b>Pengayaan</b></td><td>${toReadableText(mod.pengayaan)}</td></tr>
+            <tr><td><b>Remedial</b></td><td>${toReadableText(mod.remedial)}</td></tr>
+            <tr><td><b>Refleksi Guru</b></td><td>${toReadableText(mod.refleksiGuru)}</td></tr>
+            <tr><td><b>Refleksi Peserta Didik</b></td><td>${toReadableText(mod.refleksiSiswa)}</td></tr>
+          </table>
+          <div class="font-bold text-sm uppercase mt-3">III. LAMPIRAN</div>
+          <table>
+            <tr><td width="30%"><b>Glosarium</b></td><td>${formatGlosarium(mod.glosarium)}</td></tr>
+            <tr><td><b>Daftar Pustaka</b></td><td>${toReadableText(mod.daftarPustaka)}</td></tr>
+          </table>` + signatureHtml();
       } else if (tab === "analisis") {
         html += headerHtml("ANALISIS CP MENJADI TP");
         html += `<table><thead><tr><th>No</th><th>Elemen</th><th>Konten</th><th>Kompetensi</th><th>Kode TP</th><th>TP</th></tr></thead><tbody>`;
@@ -820,7 +946,7 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
       } else if (tab === "iktp") {
         html += headerHtml("IKTP");
         html += `<table><thead><tr><th>No</th><th>Kode</th><th>TP</th><th>Indikator</th></tr></thead><tbody>`;
-        (d.iktp || []).forEach(r => html += `<tr><td>${r.no}</td><td>${r.kodeTp}</td><td>${r.tp}</td><td>${(r.indikator || []).join("<br/>")}</td></tr>`);
+        (d.iktp || []).forEach(r => html += `<tr><td>${r.no}</td><td>${r.kodeTp}</td><td>${r.tp}</td><td>${toReadableText(r.indikator)}</td></tr>`);
         html += `</tbody></table>` + signatureHtml();
       } else if (tab === "alokasi") {
         html += headerHtml("ANALISIS ALOKASI WAKTU");
@@ -844,8 +970,16 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
 
     document.querySelectorAll(".tab-doc").forEach(b => b.addEventListener("click", () => renderDocTab(b.dataset.tab)));
 
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = dataUrl.split(",")[1];
+      const bin = atob(base64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
     async function createDocxFile(type, modulIdx = currentModulIndex) {
-      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ShadingType, BorderStyle } = window.docx;
+      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ShadingType, BorderStyle, ImageRun } = window.docx;
       const totalWidth = 12240 - 1800;
       const FONT_NAME = "Times New Roman";
       const cellMargin = { top: 80, bottom: 80, left: 100, right: 100 };
@@ -871,55 +1005,109 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
         width: { size: Math.round((widthPct / 100) * totalWidth), type: WidthType.DXA },
         margins: cellMargin,
         shading: isHeader ? { type: ShadingType.CLEAR, fill: "D9E1F2" } : undefined,
-        children: [pText(txt, { bold: isHeader, size: 20, before: 5, after: 5 })]
+        children: [pText(toReadableText(txt), { bold: isHeader, size: 20, before: 5, after: 5 })]
+      });
+      const makeRow2 = (label, value, pctL = 30) => new TableRow({
+        cantSplit: true,
+        children: [makeCell(label, true, pctL), makeCell(value, false, 100 - pctL)]
       });
       const makeListCell = (items, widthPct) => {
         const arr = Array.isArray(items) && items.length ? items : ["-"];
         return new TableCell({
           width: { size: Math.round((widthPct / 100) * totalWidth), type: WidthType.DXA },
           margins: cellMargin,
-          children: arr.map((t, i) => pText(`${i + 1}. ${t}`, { size: 20, before: 10, after: 15 }))
+          children: arr.map((t, i) => pText(`${i + 1}. ${toReadableText(t)}`, { size: 20, before: 10, after: 15 }))
         });
       };
 
+      const kopRowCells = [];
+      const logoColDxa = school.logoDataUrl ? Math.round(0.12 * totalWidth) : 0;
+      const textColDxa = totalWidth - logoColDxa;
+      if (school.logoDataUrl) {
+        const imgBytes = dataUrlToUint8Array(school.logoDataUrl);
+        const targetH = 60;
+        const ratio = (school.logoWidth || 100) / (school.logoHeight || 100);
+        kopRowCells.push(new TableCell({
+          width: { size: logoColDxa, type: WidthType.DXA },
+          borders: { top: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.DOUBLE, size: 12, color: "000000" } },
+          children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: imgBytes, transformation: { width: Math.round(targetH * ratio), height: targetH } })] })]
+        }));
+      }
+      kopRowCells.push(new TableCell({
+        width: { size: textColDxa, type: WidthType.DXA },
+        borders: { top: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.DOUBLE, size: 12, color: "000000" } },
+        children: [
+          ...(school.namaYayasan ? [pText(school.namaYayasan.toUpperCase(), { align: AlignmentType.CENTER, bold: true, size: 22, before: 0, after: 10 })] : []),
+          pText((school.namaSekolah || "NAMA SEKOLAH / MADRASAH").toUpperCase(), { align: AlignmentType.CENTER, bold: true, size: 28, before: 0, after: 10 }),
+          pText(`${school.alamat || "Alamat Sekolah"} ${school.npsn ? `| NPSN: ${school.npsn}` : ""} ${school.akreditasi ? `| ${school.akreditasi}` : ""}`, { align: AlignmentType.CENTER, size: 18, before: 0, after: 60 })
+        ]
+      }));
+
       const children = [
-        pText((school.namaSekolah || "NAMA SEKOLAH / MADRASAH").toUpperCase(), { align: AlignmentType.CENTER, bold: true, size: 26 }),
-        pText(school.alamat || "Alamat Sekolah", { align: AlignmentType.CENTER, size: 18, after: 120 })
+        new Table({ width: { size: totalWidth, type: WidthType.DXA }, rows: [new TableRow({ children: kopRowCells })] }),
+        new Paragraph({ text: "" })
       ];
 
       if (type === "modul") {
         const modList = currentData.modulAjar?.modulList || [];
         const mod = modList[modulIdx] || modList[0];
+        const kodeList = toReadableText(mod.kodeTp).split(",").map(s => s.trim()).filter(Boolean);
+        const atpTerkait = (currentData.atp || []).filter(r => !kodeList.length || kodeList.includes(String(r.kodeTp).trim()));
+        const iktpTerkait = (currentData.iktp || []).filter(r => !kodeList.length || kodeList.includes(String(r.kodeTp).trim()));
+
         children.push(
-          pText(`MODUL AJAR ${mod.modulKe} — ${mod.materi.toUpperCase()}`, { align: AlignmentType.CENTER, bold: true, size: 24, after: 80 }),
-          pText("A. INFORMASI UMUM", { bold: true, size: 21 }),
+          pText(`MODUL AJAR ${mod.modulKe} — ${mod.materi.toUpperCase()}`, { align: AlignmentType.CENTER, bold: true, size: 24, after: 40 }),
+          pText(`${currentMeta.kurikulum} • Terintegrasi ATP & IKTP`, { align: AlignmentType.CENTER, size: 19, after: 100 }),
+
+          pText("I. INFORMASI UMUM", { bold: true, size: 21, before: 60, after: 20 }),
           new Table({
             width: { size: totalWidth, type: WidthType.DXA },
-            borders: noBorder,
+            borders: tableBorders,
             rows: [
-              ["Mata Pelajaran", currentMeta.mapel],
-              ["Kelas / Semester", `${currentMeta.kelas} / ${currentMeta.semester}`],
-              ["Alokasi Waktu", `${mod.jp} JP (${(mod.pertemuan || []).length} Pertemuan)`],
-              ["Kode TP", mod.kodeTp || "-"]
-            ].map(([k, v]) => new TableRow({ children: [makeCell(k, true, 30), makeCell(v, false, 70)] }))
+              makeRow2("Satuan Pendidikan", school.namaSekolah || "-"),
+              makeRow2("Nama Penyusun / Guru", school.namaGuru || "-"),
+              makeRow2("Tahun Pelajaran", currentMeta.tahunPelajaran || "-"),
+              makeRow2("Mata Pelajaran", currentMeta.mapel),
+              makeRow2("Kelas / Fase / Semester", `${currentMeta.kelas} / ${currentMeta.semester}`),
+              makeRow2("Alokasi Waktu", `${mod.jp} JP (${(mod.pertemuan || []).length} Pertemuan @ ${currentMeta.jpPerPertemuan} JP/minggu)`),
+              makeRow2("Kode TP (dari ATP)", kodeList.join(", ") || "-"),
+              makeRow2("Kompetensi Awal", mod.kondisiAwal || "-"),
+              makeRow2("Dimensi Profil Lulusan", mod.profilLulusan || "-"),
+              makeRow2("Sarana dan Prasarana", mod.saranaPrasarana || "-"),
+              makeRow2("Target Peserta Didik", mod.targetPesertaDidik || "-"),
+              makeRow2("Model Pembelajaran", currentMeta.model || "-")
+            ]
           }),
-          pText("B. KOMPONEN INTI", { bold: true, size: 21, before: 80 }),
-          pText(`Profil Lulusan: ${mod.profilLulusan}`, { size: 20 }),
-          pText(`Pemahaman Bermakna: ${mod.pemahamanBermakna}`, { size: 20 }),
-          pText(`Asesmen: Diagnostik (${mod.asesmen?.diagnostik || "-"}) | Formatif (${mod.asesmen?.formatif || "-"}) | Sumatif (${mod.asesmen?.sumatif || "-"})`, { size: 20 }),
-          pText("C. KEGIATAN PEMBELAJARAN", { bold: true, size: 21, before: 80 })
+
+          pText("II. KOMPONEN INTI", { bold: true, size: 21, before: 100, after: 20 }),
+          new Table({
+            width: { size: totalWidth, type: WidthType.DXA },
+            borders: tableBorders,
+            rows: [
+              makeRow2("Capaian Pembelajaran (CP)", currentData.cpUtama || currentMeta.cpInput || "-"),
+              makeRow2("Tujuan Pembelajaran (ATP)", atpTerkait.length ? atpTerkait.map(a => `${a.kodeTp}: ${a.tp}`).join("\n") : (mod.pemahamanBermakna || "-")),
+              makeRow2("Indikator Ketercapaian (IKTP)", iktpTerkait.length ? iktpTerkait.map(k => `${k.kodeTp}: ${toReadableText(k.indikator)}`).join("\n") : "Sesuai dokumen IKTP."),
+              makeRow2("Pemahaman Bermakna", mod.pemahamanBermakna || "-"),
+              makeRow2("Pertanyaan Pemantik", mod.pertanyaanPemantik || "-"),
+              makeRow2("Asesmen Diagnostik", mod.asesmen?.diagnostik || "-"),
+              makeRow2("Asesmen Formatif", mod.asesmen?.formatif || "-"),
+              makeRow2("Asesmen Sumatif", mod.asesmen?.sumatif || "-")
+            ]
+          }),
+
+          pText(`KEGIATAN PEMBELAJARAN (${(mod.pertemuan || []).length} PERTEMUAN)`, { bold: true, size: 20, before: 80, after: 20 })
         );
 
         (mod.pertemuan || []).forEach(p => {
           children.push(
-            pText(`Pertemuan ${p.pertemuanKe} — ${p.judul}`, { bold: true, size: 20, before: 60, after: 20 }),
+            pText(`Pertemuan ${p.pertemuanKe} — ${p.judul}`, { bold: true, size: 20, before: 60, after: 15 }),
             new Table({
               width: { size: totalWidth, type: WidthType.DXA },
               borders: tableBorders,
               rows: [
-                new TableRow({ cantSplit: true, children: [makeCell("Tujuan", true, 24), makeCell(p.tpPertemuan || "-", false, 76)] }),
+                new TableRow({ cantSplit: true, children: [makeCell("Tujuan Pertemuan", true, 24), makeCell(p.tpPertemuan || "-", false, 76)] }),
                 new TableRow({ cantSplit: true, children: [makeCell(`Pendahuluan (${p.pendahuluan?.menit || 15} mnt)`, true, 24), makeListCell(p.pendahuluan?.langkah, 76)] }),
-                new TableRow({ cantSplit: true, children: [makeCell(`Inti (${p.inti?.menit || 60} mnt)`, true, 24), makeListCell(p.inti?.langkah, 76)] }),
+                new TableRow({ cantSplit: true, children: [makeCell(`Kegiatan Inti (${p.inti?.menit || 60} mnt)`, true, 24), makeListCell(p.inti?.langkah, 76)] }),
                 new TableRow({ cantSplit: true, children: [makeCell(`Penutup (${p.penutup?.menit || 15} mnt)`, true, 24), makeListCell(p.penutup?.langkah, 76)] })
               ]
             })
@@ -927,14 +1115,58 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
         });
 
         children.push(
-          pText("D. LAMPIRAN & TINDAK LANJUT", { bold: true, size: 21, before: 80 }),
-          pText(`Diferensiasi: Konten (${mod.diferensiasi?.konten || "-"}) | Proses (${mod.diferensiasi?.proses || "-"}) | Produk (${mod.diferensiasi?.produk || "-"})`, { size: 20 }),
-          pText(`Pengayaan: ${mod.pengayaan || "-"}`, { size: 20 }),
-          pText(`Remedial: ${mod.remedial || "-"}`, { size: 20 }),
-          pText(`Refleksi Guru: ${mod.refleksiGuru || "-"}`, { size: 20 }),
-          pText(`Refleksi Siswa: ${mod.refleksiSiswa || "-"}`, { size: 20 }),
-          pText(`Glosarium: ${(mod.glosarium || []).map(g => `${g.istilah}: ${g.definisi}`).join("; ") || "-"}`, { size: 20 }),
-          pText(`Daftar Pustaka: ${(mod.daftarPustaka || []).join("; ") || "-"}`, { size: 20 })
+          new Table({
+            width: { size: totalWidth, type: WidthType.DXA },
+            borders: tableBorders,
+            rows: [
+              makeRow2("Diferensiasi Konten", mod.diferensiasi?.konten || "-"),
+              makeRow2("Diferensiasi Proses", mod.diferensiasi?.proses || "-"),
+              makeRow2("Diferensiasi Produk", mod.diferensiasi?.produk || "-"),
+              makeRow2("Pengayaan", mod.pengayaan || "-"),
+              makeRow2("Remedial", mod.remedial || "-"),
+              makeRow2("Refleksi Guru", mod.refleksiGuru || "-"),
+              makeRow2("Refleksi Peserta Didik", mod.refleksiSiswa || "-")
+            ]
+          }),
+
+          pText("III. LAMPIRAN", { bold: true, size: 21, before: 100, after: 20 }),
+          new Table({
+            width: { size: totalWidth, type: WidthType.DXA },
+            borders: tableBorders,
+            rows: [
+              makeRow2("Glosarium", formatGlosarium(mod.glosarium)),
+              makeRow2("Daftar Pustaka", mod.daftarPustaka || "-")
+            ]
+          }),
+
+          new Paragraph({ text: "" }),
+          new Table({
+            width: { size: totalWidth, type: WidthType.DXA },
+            borders: noBorder,
+            rows: [new TableRow({
+              cantSplit: true,
+              children: [
+                new TableCell({
+                  width: { size: Math.round(totalWidth / 2), type: WidthType.DXA },
+                  children: [
+                    pText("Mengetahui,", { size: 20, before: 5, after: 5 }),
+                    pText("Kepala Sekolah", { size: 20, before: 0, after: 460 }),
+                    pText(school.namaKepalaSekolah || "_________________________", { bold: true, underline: true, size: 20, before: 5, after: 5 }),
+                    ...(school.nipKepalaSekolah && school.nipKepalaSekolah !== "-" ? [pText(`NIP. ${school.nipKepalaSekolah}`, { size: 20, before: 0, after: 5 })] : [])
+                  ]
+                }),
+                new TableCell({
+                  width: { size: Math.round(totalWidth / 2), type: WidthType.DXA },
+                  children: [
+                    pText(`${school.kota || "Tempat"}, ${school.tanggal || ".................... 2026"}`, { size: 20, before: 5, after: 5 }),
+                    pText("Guru Mata Pelajaran", { size: 20, before: 0, after: 460 }),
+                    pText(school.namaGuru || "_________________________", { bold: true, underline: true, size: 20, before: 5, after: 5 }),
+                    ...(school.nipGuru && school.nipGuru !== "-" ? [pText(`NIP. ${school.nipGuru}`, { size: 20, before: 0, after: 5 })] : [])
+                  ]
+                })
+              ]
+            })]
+          })
         );
       } else {
         children.push(pText(`DOKUMEN ${type.toUpperCase()} — ${currentMeta.mapel}`, { bold: true, size: 22 }));
