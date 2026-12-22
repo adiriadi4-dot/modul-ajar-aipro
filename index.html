@@ -133,7 +133,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
             <div>
               <h2 class="text-xl md:text-2xl font-extrabold text-slate-900">Buat 7 Dokumen Perangkat Ajar (1 Semester)</h2>
-              <p class="text-xs md:text-sm text-slate-500 mt-0.5">Fokus <b>1 Semester penuh</b>: Analisis Alokasi Waktu <b>1 Semester (6 bulan)</b>, tanpa Program Semester. Jumlah <b>Modul Ajar & LKPD otomatis mengikuti banyaknya materi</b> yang dibuat.</p>
+              <p class="text-xs md:text-sm text-slate-500 mt-0.5">Fokus <b>1 Semester penuh</b>: Analisis CP dipecah menjadi <b>banyak TP granular</b>, Alokasi Waktu 6 bulan tanpa Promes, serta <b>Modul Ajar & LKPD otomatis mengikuti banyaknya materi</b>.</p>
             </div>
             <button type="button" onclick="switchMainView('sekolah')" class="text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 px-3 py-2 rounded-xl hover:bg-blue-100">
               🏫 Atur Kop & Logo Sekolah
@@ -328,7 +328,7 @@
                 <label class="text-xs font-extrabold text-emerald-950">Capaian Pembelajaran (CP) / Topik Modul (Opsional — Otomatis Dianalisis AI)</label>
                 <span class="text-[11px] bg-emerald-600 text-white px-2.5 py-0.5 rounded-full font-bold">1 Semester</span>
               </div>
-              <textarea id="f-cp" rows="2" placeholder="Biarkan KOSONG agar AI otomatis mengambil CP resmi pemerintah & memecahnya sesuai daftar materi di atas, atau tempel teks CP Anda..." class="w-full border border-emerald-200 rounded-xl p-3 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+              <textarea id="f-cp" rows="2" placeholder="Biarkan KOSONG agar AI otomatis mengambil CP resmi pemerintah & memecahnya menjadi banyak TP granular sesuai daftar materi di atas, atau tempel teks CP Anda..." class="w-full border border-emerald-200 rounded-xl p-3 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
             </div>
 
             <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
@@ -384,7 +384,7 @@
             <button data-tab="lkpd" class="tab-doc px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">7. LKPD</button>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-            <span id="hasil-subtitle" class="text-[11px] font-semibold text-slate-500">Perangkat 1 Semester; Jumlah Modul Ajar & LKPD mengikuti daftar materi.</span>
+            <span id="hasil-subtitle" class="text-[11px] font-semibold text-slate-500">Perangkat 1 Semester; TP granular dipecah per sub-konten/kompetensi.</span>
             <div class="flex flex-wrap gap-2">
               <button id="btn-edit" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200">✏️ Edit</button>
               <button id="btn-word" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white hover:bg-blue-800">📘 Word (.docx)</button>
@@ -843,7 +843,7 @@
     });
 
     // =========================================================================
-    // 3. PROMPT TERINTEGRASI: 1 SEMESTER + MODUL AJAR SESUAI JUMLAH MATERI
+    // 3. PROMPT TERINTEGRASI: 1 SEMESTER + BANYAK TP GRANULAR
     // =========================================================================
     function getFormMeta() {
       const semCode = getActiveSemesterCode();
@@ -887,6 +887,10 @@
       const bulanEfektifJson = JSON.stringify(meta.manualBulan);
       const distribusiMateriJson = JSON.stringify(meta.manualMateri);
 
+      const kelasPrefix = String(meta.kelas || "10").split(" ")[0];
+      const mapKelasAngka = { "X": "10", "XI": "11", "XII": "12", "VII": "7", "VIII": "8", "IX": "9", "I": "1", "II": "2", "III": "3", "IV": "4", "V": "5", "VI": "6" };
+      const prefixNum = mapKelasAngka[kelasPrefix] || "10";
+
       return `Anda adalah Pakar Kurikulum Nasional Indonesia. Susun perangkat pembelajaran lengkap dan terintegrasi untuk **1 SEMESTER (${meta.semester})**:
 - Kurikulum: ${meta.kurikulum}
 - Jenjang & Kelas/Fase: ${meta.jenjang} — ${meta.kelas}
@@ -900,11 +904,13 @@
 
 ATURAN KONSISTENSI MUTLAK (WAJIB DIPATUHI):
 1. **Fokus 1 Semester Penuh (${meta.semester}) — TANPA Program Semester (PROMES).**
-   - Analisis CP → TP, ATP, IKTP, Analisis Alokasi Waktu (6 bulan), PROTA, Modul Ajar, dan LKPD semuanya difokuskan untuk **${meta.semester}**.
-2. **Jumlah Modul Ajar & LKPD WAJIB TEPAT ${meta.jumlahMateri} (1 per Materi):**
-   - Karena ada **${meta.jumlahMateri} materi** dalam daftar, maka array "modulAjar.pertemuan" WAJIB memiliki tepat **${meta.jumlahMateri} item** (1 item per materi berurutan sesuai daftar materi), dan array "lkpd" WAJIB memiliki tepat **${meta.jumlahMateri} item** (1 LKPD per materi).
-3. **Kode TP & Rumusan TP HARUS IDENTIK di Seluruh Dokumen:**
-   - Teks "kodeTp" dan "tp" pada "analisisCpTp" WAJIB SAMA PERSIS dengan yang ada pada "atp", "iktp", "prota", dan "modulAjar".
+2. **Pecah CP Menjadi Banyak TP Granular (WAJIB, Sesuai Panduan Pembelajaran & Asesmen BSKAP):**
+   - DILARANG menggabungkan seluruh topik/submateri dalam 1 TP raksasa.
+   - Dari elemen CP (Pemahaman + Keterampilan Proses) dan daftar materi, pecah menjadi **banyak baris "analisisCpTp"** (minimal 2–4 TP per materi pokok, sehingga total TP bisa 6–16+ TP tergantung kedalaman materi).
+   - Setiap baris "analisisCpTp" memuat: 1 fokus **Konten** spesifik, 1–2 **Kompetensi** terukur (KKO bertahap dari C2/C3 ke C4/C5 atau Keterampilan Proses), **Kode TP** berurutan (mis. ${prefixNum}.${meta.semesterCode}.1, ${prefixNum}.${meta.semesterCode}.2, ...), dan **TP** yang ringkas serta operasional.
+3. **Pemetaan TP ke ATP, IKTP, PROTA, Modul Ajar & LKPD:**
+   - "atp", "iktp", dan "prota" WAJIB mengikuti seluruh TP granular dari "analisisCpTp" dengan "kodeTp" dan "tp" yang IDENTIK.
+   - Jumlah "modulAjar.pertemuan" dan "lkpd" tetap tepat **${meta.jumlahMateri} item** (1 per materi/pertemuan). Setiap modul & LKPD mencantumkan daftar "kodeTp" yang dicakupnya (mis. "${prefixNum}.${meta.semesterCode}.1, ${prefixNum}.${meta.semesterCode}.2, ${prefixNum}.${meta.semesterCode}.3").
 4. **Analisis Alokasi Waktu 1 Semester (6 Bulan):**
    - Pada "alokasiWaktu.bulanEfektif", gunakan tepat data berikut: ${bulanEfektifJson}.
    - Pada "alokasiWaktu.distribusiMateri", gunakan tepat data berikut: ${distribusiMateriJson}.
@@ -918,30 +924,30 @@ STRUKTUR JSON WAJIB:
   "analisisCpTp": [
     {
       "no": 1,
-      "elemen": "Mengamati",
-      "konten": "Materi esensial 1",
-      "kompetensi": "Kata kerja operasional",
-      "kodeTp": "11.${meta.semesterCode}.1",
+      "elemen": "Pemahaman dan Keterampilan Proses",
+      "konten": "Sub-materi spesifik 1",
+      "kompetensi": "Menganalisis, menghitung",
+      "kodeTp": "${prefixNum}.${meta.semesterCode}.1",
       "tp": "Peserta didik mampu..."
     }
   ],
   "atp": [
     {
       "no": 1,
-      "elemen": "Mengamati",
+      "elemen": "Pemahaman dan Keterampilan Proses",
       "cpFase": "Bunyi CP Fase...",
-      "kodeTp": "11.${meta.semesterCode}.1",
+      "kodeTp": "${prefixNum}.${meta.semesterCode}.1",
       "tp": "Peserta didik mampu... (SAMA PERSIS)",
-      "alokasiWaktu": "6 JP",
+      "alokasiWaktu": "2 JP",
       "kataKunci": "Kata kunci materi",
       "profilLulusan": "Bernalar Kritis, Kolaborasi",
-      "materiAjar": "Materi pokok"
+      "materiAjar": "Sub-materi pokok"
     }
   ],
   "iktp": [
     {
       "no": 1,
-      "kodeTp": "11.${meta.semesterCode}.1",
+      "kodeTp": "${prefixNum}.${meta.semesterCode}.1",
       "tp": "Peserta didik mampu... (SAMA PERSIS)",
       "indikator": [
         "Indikator 1...",
@@ -960,11 +966,11 @@ STRUKTUR JSON WAJIB:
   "prota": [
     {
       "no": 1,
-      "kodeTp": "11.${meta.semesterCode}.1",
+      "kodeTp": "${prefixNum}.${meta.semesterCode}.1",
       "tp": "Peserta didik mampu... (SAMA PERSIS)",
       "semester": "${meta.semesterCode}",
-      "materi": "Materi 1",
-      "jp": 6
+      "materi": "Sub-materi 1",
+      "jp": 2
     }
   ],
   "modulAjar": {
@@ -984,7 +990,7 @@ STRUKTUR JSON WAJIB:
       {
         "pertemuanKe": 1,
         "judul": "Judul Materi 1",
-        "kodeTp": "11.${meta.semesterCode}.1",
+        "kodeTp": "${prefixNum}.${meta.semesterCode}.1, ${prefixNum}.${meta.semesterCode}.2",
         "tpPertemuan": "Tujuan pembelajaran materi ini",
         "pendahuluan": { "menit": ${menitPendahuluan}, "pilar": "Mindful", "langkah": ["Guru membuka kelas dengan salam dan doa", "Guru melakukan apersepsi"] },
         "inti": { "menit": ${menitInti}, "pilar": "Meaningful & Joyful (Memahami, Mengaplikasi, Merefleksi)", "langkah": ["Tahap Memahami: ...", "Tahap Mengaplikasi: ...", "Tahap Merefleksi: ..."] },
@@ -1002,9 +1008,9 @@ STRUKTUR JSON WAJIB:
   "lkpd": [
     {
       "pertemuanKe": 1,
-      "kodeTp": "11.${meta.semesterCode}.1",
+      "kodeTp": "${prefixNum}.${meta.semesterCode}.1, ${prefixNum}.${meta.semesterCode}.2",
       "judul": "Judul Aktivitas LKPD Materi 1",
-      "tujuan": "Sesuai TP 11.${meta.semesterCode}.1",
+      "tujuan": "Sesuai TP ${prefixNum}.${meta.semesterCode}.1 dan ${prefixNum}.${meta.semesterCode}.2",
       "petunjuk": ["Petunjuk 1...", "Petunjuk 2..."],
       "materiRingkas": "Ringkasan konsep kunci",
       "ilustrasiSvg": "<svg viewBox='0 0 420 200' xmlns='http://www.w3.org/2000/svg'><rect width='420' height='200' rx='12' fill='#eff6ff'/><rect x='45' y='45' width='120' height='110' rx='10' fill='#1d4ed8'/><text x='105' y='105' fill='white' font-size='13' text-anchor='middle' font-family='sans-serif'>Pengamatan</text><line x1='170' y1='100' x2='245' y2='100' stroke='#0284c7' stroke-width='4'/><polygon points='245,92 260,100 245,108' fill='#0284c7'/><rect x='265' y='45' width='120' height='110' rx='10' fill='#0d9488'/><text x='325' y='105' fill='white' font-size='13' text-anchor='middle' font-family='sans-serif'>Analisis Data</text></svg>",
@@ -1040,7 +1046,7 @@ STRUKTUR JSON WAJIB:
       const meta = getFormMeta();
       if (!meta.mapel) return alert("Isi Mata Pelajaran terlebih dahulu.");
       navigator.clipboard.writeText(buildPrompt(meta));
-      alert("Prompt 1 Semester berhasil disalin! Tempel ke Gemini / ChatGPT gratis, lalu tempel jawabannya di kotak bawah.");
+      alert("Prompt 1 Semester (TP Granular) berhasil disalin! Tempel ke Gemini / ChatGPT gratis, lalu tempel jawabannya di kotak bawah.");
     });
 
     document.getElementById("gen-form").addEventListener("submit", async (e) => {
@@ -1061,7 +1067,7 @@ STRUKTUR JSON WAJIB:
           if (!apiKey) throw new Error("Masukkan Gemini API Key Anda atau pilih Mode Gratis.");
           localStorage.setItem("mp_gemini_key_v7", apiKey);
 
-          loadTxt.textContent = `AI sedang menganalisis CP ${meta.mapel} (${meta.semester}) & menyusun ${meta.jumlahMateri} Modul Ajar...`;
+          loadTxt.textContent = `AI sedang menganalisis CP ${meta.mapel} (${meta.semester}) menjadi banyak TP & menyusun ${meta.jumlahMateri} Modul Ajar...`;
           const res = await fetch(`[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$){encodeURIComponent(apiKey)}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -1087,6 +1093,36 @@ STRUKTUR JSON WAJIB:
           throw new Error("Data perangkat belum lengkap. Pastikan seluruh jawaban JSON AI sudah tersalin.");
         }
 
+        // Normalisasi TP Granular agar tidak terpotong oleh jumlah materi modul ajar
+        if (Array.isArray(parsed.analisisCpTp) && parsed.analisisCpTp.length > 0) {
+          const kelasPrefix = String(meta.kelas || "10").split(" ")[0];
+          const mapKelasAngka = { "X": "10", "XI": "11", "XII": "12", "VII": "7", "VIII": "8", "IX": "9", "I": "1", "II": "2", "III": "3", "IV": "4", "V": "5", "VI": "6" };
+          const prefixNum = mapKelasAngka[kelasPrefix] || "10";
+
+          parsed.analisisCpTp = parsed.analisisCpTp.map((row, idx) => ({
+            no: idx + 1,
+            elemen: row.elemen || "Pemahaman dan Keterampilan Proses",
+            konten: row.konten || "-",
+            kompetensi: row.kompetensi || "-",
+            kodeTp: row.kodeTp || `${prefixNum}.${meta.semesterCode}.${idx + 1}`,
+            tp: row.tp || "-"
+          }));
+
+          // Sinkronkan kodeTp & tp ke PROTA bila kosong
+          if (Array.isArray(parsed.prota) && parsed.prota.length > 0) {
+            parsed.prota = parsed.prota.map((p, idx) => {
+              const refTp = parsed.analisisCpTp[idx] || parsed.analisisCpTp[parsed.analisisCpTp.length - 1];
+              return {
+                ...p,
+                no: idx + 1,
+                kodeTp: p.kodeTp || refTp.kodeTp,
+                tp: p.tp || refTp.tp,
+                semester: p.semester || meta.semesterCode
+              };
+            });
+          }
+        }
+
         // Pastikan analisis alokasi waktu 1 semester selalu mengikuti input manual pengguna
         parsed.alokasiWaktu = parsed.alokasiWaktu || {};
         parsed.alokasiWaktu.jpPerMinggu = meta.jpPerPertemuan;
@@ -1102,8 +1138,8 @@ STRUKTUR JSON WAJIB:
         } else if (parsed.modulAjar.pertemuan.length < targetCount) {
           const base = parsed.modulAjar.pertemuan[parsed.modulAjar.pertemuan.length - 1] || {
             judul: meta.manualMateri[0]?.materi || meta.mapel,
-            kodeTp: parsed.atp?.[0]?.kodeTp || `TP.${meta.semesterCode}.1`,
-            tpPertemuan: parsed.atp?.[0]?.tp || "Melanjutkan pencapaian tujuan pembelajaran.",
+            kodeTp: parsed.analisisCpTp?.[0]?.kodeTp || `TP.${meta.semesterCode}.1`,
+            tpPertemuan: parsed.analisisCpTp?.[0]?.tp || "Melanjutkan pencapaian tujuan pembelajaran.",
             pendahuluan: { menit: 15, pilar: "Mindful", langkah: ["Pembukaan & apersepsi"] },
             inti: { menit: Math.max(15, meta.jpPerPertemuan * meta.durasiJp - 30), pilar: "Meaningful & Joyful", langkah: ["Eksplorasi materi & diskusi"] },
             penutup: { menit: 15, langkah: ["Refleksi & penutup"] }
@@ -1129,8 +1165,8 @@ STRUKTUR JSON WAJIB:
         } else if (parsed.lkpd.length < targetCount) {
           const baseLkpd = parsed.lkpd[parsed.lkpd.length - 1] || {
             judul: meta.manualMateri[0]?.materi || meta.mapel,
-            kodeTp: parsed.atp?.[0]?.kodeTp || `TP.${meta.semesterCode}.1`,
-            tujuan: parsed.atp?.[0]?.tp || "Memahami konsep materi pokok.",
+            kodeTp: parsed.analisisCpTp?.[0]?.kodeTp || `TP.${meta.semesterCode}.1`,
+            tujuan: parsed.analisisCpTp?.[0]?.tp || "Memahami konsep materi pokok.",
             petunjuk: ["Baca ringkasan materi", "Kerjakan latihan secara berkelompok"],
             materiRingkas: "Ringkasan materi pembelajaran.",
             ilustrasiSvg: "",
@@ -1233,7 +1269,8 @@ STRUKTUR JSON WAJIB:
 
       const subEl = document.getElementById("hasil-subtitle");
       if (subEl && currentMeta) {
-        subEl.textContent = `Fokus: ${currentMeta.semester} • ${currentMeta.jumlahMateri} Materi = ${currentMeta.jumlahMateri} Modul Ajar & ${currentMeta.jumlahMateri} LKPD`;
+        const jmlTp = currentData?.analisisCpTp?.length || 0;
+        subEl.textContent = `Fokus: ${currentMeta.semester} • ${jmlTp} TP Granular • ${currentMeta.jumlahMateri} Modul Ajar & ${currentMeta.jumlahMateri} LKPD`;
       }
 
       const box = document.getElementById("printable-area");
@@ -1369,7 +1406,7 @@ STRUKTUR JSON WAJIB:
           html += `
             <table class="mt-3">
               <thead>
-                <tr><th colspan="3" style="text-align:left;">MODUL ${p.pertemuanKe} — ${p.judul} (Kode TP: ${p.kodeTp || "-"})</th></tr>
+                <tr><th colspan="3" style="text-align:left;">MODUL ${p.pertemuanKe} — ${p.judul} (Cakupan Kode TP: ${p.kodeTp || "-"})</th></tr>
               </thead>
               <tbody>
                 <tr><td width="22%"><b>Tujuan Pembelajaran</b></td><td width="3%" class="text-center">:</td><td>${p.tpPertemuan || "-"}</td></tr>
@@ -1818,7 +1855,7 @@ STRUKTUR JSON WAJIB:
         children.push(pText(`LANGKAH-LANGKAH PEMBELAJARAN (${(m.pertemuan || []).length} MODUL / MATERI)`, { bold: true, size: 22, before: 90, after: 40 }));
         (m.pertemuan || []).forEach(p => {
           const rowsPert = [
-            new TableRow({ tableHeader: true, cantSplit: true, children: [new TableCell({ columnSpan: 3, width: { size: totalTableWidthDxa, type: WidthType.DXA }, margins: cellMargin, shading: { type: ShadingType.CLEAR, fill: "D9E1F2" }, children: [pText(`MODUL ${p.pertemuanKe} — ${p.judul} (Kode TP: ${p.kodeTp || "-"})`, { bold: true, size: 20 })] })] }),
+            new TableRow({ tableHeader: true, cantSplit: true, children: [new TableCell({ columnSpan: 3, width: { size: totalTableWidthDxa, type: WidthType.DXA }, margins: cellMargin, shading: { type: ShadingType.CLEAR, fill: "D9E1F2" }, children: [pText(`MODUL ${p.pertemuanKe} — ${p.judul} (Cakupan Kode TP: ${p.kodeTp || "-"})`, { bold: true, size: 20 })] })] }),
             new TableRow({ cantSplit: true, children: [makeCell("Tujuan Pembelajaran", true, 22), makeCell(":", false, 3, true), makeCell(p.tpPertemuan, false, 75)] }),
             new TableRow({ cantSplit: true, children: [makeCell("Pendahuluan", true, 22), makeCell(":", false, 3, true), makeCell(`${p.pendahuluan?.menit || 15} menit (${p.pendahuluan?.pilar || "Mindful"})`, true, 75, false, "FFFFFF")] }),
             ...(p.pendahuluan?.langkah || []).map((s, i) => new TableRow({ cantSplit: true, children: [makeCell("", false, 22), makeCell(String(i + 1), false, 3, true), makeCell(s, false, 75)] })),
@@ -2061,7 +2098,7 @@ STRUKTUR JSON WAJIB:
             </div>
           </div>
           <div class="font-extrabold text-sm text-slate-900">${item.meta.mapel} — ${item.meta.kelas}</div>
-          <div class="text-xs text-slate-500">${item.meta.semester} • ${item.meta.jumlahMateri || item.meta.jumlahPertemuan} Materi / Modul Ajar</div>
+          <div class="text-xs text-slate-500">${item.meta.semester} • ${item.data?.analisisCpTp?.length || 0} TP • ${item.meta.jumlahMateri || item.meta.jumlahPertemuan} Materi / Modul Ajar</div>
           <div class="flex gap-2 pt-2">
             <button class="btn-open flex-1 bg-blue-700 text-white text-xs font-bold py-2 rounded-lg">Buka 7 Dokumen</button>
             <button class="btn-del bg-red-50 text-red-600 text-xs font-bold px-3 py-2 rounded-lg">Hapus</button>
