@@ -219,7 +219,7 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-blue-50/80 p-4 rounded-xl border border-blue-100">
               <div>
                 <label class="block text-xs font-bold text-blue-950 mb-1">Jumlah Modul Ajar / Materi</label>
-                <input type="number" id="f-pertemuan" value="3" min="1" max="50" readonly class="w-full border border-blue-300 rounded-xl px-3 py-2 text-sm bg-blue-100/70 font-extrabold text-blue-900" />
+                <input type="number" id="f-pertemuan" value="2" min="1" max="50" readonly class="w-full border border-blue-300 rounded-xl px-3 py-2 text-sm bg-blue-100/70 font-extrabold text-blue-900" />
                 <div class="mt-1 text-[10px] text-blue-700 font-semibold" id="calc-pertemuan-hint">Otomatis mengikuti jumlah materi</div>
               </div>
               <div>
@@ -929,7 +929,7 @@ ATURAN KONSISTENSI MUTLAK (WAJIB DIPATUHI):
 2. **Analisis CP → TP Granular:** Pecah elemen CP menjadi banyak TP granular (konten + kompetensi terukur), kode ${prefixNum}.${meta.semesterCode}.1, dst., identik di ATP, IKTP, dan PROTA.
 3. **Struktur Modul Ajar Berbasis Materi & Pertemuan (WAJIB):**
    - Array "modulAjar.modulList" WAJIB berisi **${meta.jumlahMateri} Modul Ajar** (1 modul per materi yang diinput).
-   - Setiap item "modulList[i]" memiliki isi LENGKAP sesuai kurikulum (identitas, profilLulusan, modelPendekatan, saranaPrasarana, kondisiAwal, pemahamanBermakna, pertanyaanPemantik, asesmen, deepLearning, diferensiasi, pengayaan, remedial, refleksiGuru, refleksiSiswa, glosarium, daftarPustaka) DAN array **"pertemuan"** sebanyak **jumlahPertemuan** materi tersebut (misal 36 JP ÷ ${meta.jpPerPertemuan} JP = ${hitungJumlahPertemuanModul(36, meta.jpPerPertemuan)} pertemuan).
+   - Setiap item "modulList[i]" memiliki isi LENGKAP sesuai kurikulum (profilLulusan, targetPesertaDidik, saranaPrasarana, kondisiAwal, interdisipliner, pemahamanBermakna, pertanyaanPemantik, asesmen, deepLearning, diferensiasi, pengayaan, remedial, refleksiGuru, refleksiSiswa, glosarium, daftarPustaka) DAN array **"pertemuan"** sebanyak **jumlahPertemuan** materi tersebut.
 4. **LKPD:** Array "lkpd" berisi **${meta.jumlahMateri} LKPD** (1 LKPD per materi/modul), masing-masing dengan ilustrasi SVG (<svg viewBox='0 0 420 200' xmlns='http://www.w3.org/2000/svg'>...</svg>).
 5. **Analisis Alokasi Waktu:** Gunakan "bulanEfektif": ${bulanEfektifJson} dan "distribusiMateri": ${distribusiMateriJson}.
 6. Keluarkan HANYA objek JSON valid di dalam \`\`\`json ... \`\`\`.
@@ -1169,11 +1169,9 @@ STRUKTUR JSON WAJIB:
         parsed.alokasiWaktu.distribusiMateri = meta.manualMateri.map(m => ({ no: m.no, materi: m.materi, semester: m.semester, jp: m.jp }));
         parsed.alokasiWaktu.cadanganJp = meta.cadanganJp;
 
-        // Bangun Modul Ajar: 1 Materi = 1 Modul Ajar lengkap + N pertemuan (JP ÷ JP/minggu)
         parsed.modulAjar = parsed.modulAjar || {};
         parsed.modulAjar.modulList = normalizeModulList(parsed, meta);
 
-        // Sinkronkan LKPD dengan jumlah materi / modul
         const targetCount = meta.jumlahMateri;
         parsed.lkpd = parsed.lkpd || [];
         if (parsed.lkpd.length > targetCount) {
@@ -1370,7 +1368,7 @@ STRUKTUR JSON WAJIB:
           html += headerHtml(`MODUL AJAR ${mod.modulKe}`, "modul");
           html += `
             <div class="text-center font-bold text-base uppercase mb-2">MODUL AJAR ${mod.modulKe} — ${mod.materi}</div>
-            <div class="font-bold text-sm uppercase mt-2">INFORMASI UMUM</div>
+            <div class="font-bold text-sm uppercase mt-2">A. INFORMASI UMUM</div>
             <table class="no-border text-sm mb-3">
               <tr><td width="26%">Nama Sekolah</td><td width="3%">:</td><td>${school.namaSekolah || "-"}</td></tr>
               <tr><td>Mata Pelajaran</td><td>:</td><td>${currentMeta.mapel}</td></tr>
@@ -1385,12 +1383,13 @@ STRUKTUR JSON WAJIB:
               <div><b>MODEL & KURIKULUM:</b> ${currentMeta.model} — ${currentMeta.kurikulum}</div>
               <div><b>SARANA & PRASARANA:</b> ${mod.saranaPrasarana}</div>
               <div><b>KONDISI AWAL:</b> ${mod.kondisiAwal}</div>
+              <div><b>INTERDISIPLINER:</b> ${mod.interdisipliner}</div>
               <div><b>PEMAHAMAN BERMAKNA:</b> ${mod.pemahamanBermakna}</div>
               <div><b>PERTANYAAN PEMANTIK:</b> ${(mod.pertanyaanPemantik || []).join("; ")}</div>
               <div><b>ASESMEN:</b> Diagnostik (${mod.asesmen?.diagnostik || "-"}) | Formatif (${mod.asesmen?.formatif || "-"}) | Sumatif (${mod.asesmen?.sumatif || "-"})</div>
               <div><b>DEEP LEARNING:</b> Mindful (${mod.deepLearning?.mindful || "-"}) | Meaningful (${mod.deepLearning?.meaningful || "-"}) | Joyful (${mod.deepLearning?.joyful || "-"})</div>
             </div>
-            <div class="font-bold text-sm uppercase mt-3">RINCIAN PERTEMUAN MODUL ${mod.modulKe} (${(mod.pertemuan || []).length} PERTEMUAN)</div>`;
+            <div class="font-bold text-sm uppercase mt-3">B. RINCIAN PERTEMUAN MODUL ${mod.modulKe} (${(mod.pertemuan || []).length} PERTEMUAN)</div>`;
 
           (mod.pertemuan || []).forEach(p => {
             html += `
@@ -1398,16 +1397,16 @@ STRUKTUR JSON WAJIB:
                 <thead><tr><th colspan="2" style="text-align:left;">Pertemuan ${p.pertemuanKe} — ${p.judul}</th></tr></thead>
                 <tbody>
                   <tr><td width="22%"><b>Tujuan Pertemuan</b></td><td>${p.tpPertemuan || "-"}</td></tr>
-                  <tr><td><b>Pendahuluan (${p.pendahuluan?.menit || 15} mnt)</b></td><td>${(p.pendahuluan?.langkah || []).join(" • ")}</td></tr>
-                  <tr><td><b>Inti (${p.inti?.menit || 60} mnt)</b></td><td>${(p.inti?.langkah || []).join(" • ")}</td></tr>
-                  <tr><td><b>Penutup (${p.penutup?.menit || 15} mnt)</b></td><td>${(p.penutup?.langkah || []).join(" • ")}</td></tr>
+                  <tr><td><b>Pendahuluan (${p.pendahuluan?.menit || 15} mnt)</b></td><td>${(p.pendahuluan?.langkah || []).map((s, i) => `${i + 1}. ${s}`).join("<br/>")}</td></tr>
+                  <tr><td><b>Inti (${p.inti?.menit || 60} mnt)</b></td><td>${(p.inti?.langkah || []).map((s, i) => `${i + 1}. ${s}`).join("<br/>")}</td></tr>
+                  <tr><td><b>Penutup (${p.penutup?.menit || 15} mnt)</b></td><td>${(p.penutup?.langkah || []).map((s, i) => `${i + 1}. ${s}`).join("<br/>")}</td></tr>
                 </tbody>
               </table>`;
           });
 
           html += `
             <div class="space-y-1.5 text-sm mt-2">
-              <div><b>DIFERENSIASI:</b> Konten (${mod.diferensiasi?.konten || "-"}) | Proses (${mod.diferensiasi?.proses || "-"}) | Produk (${mod.diferensiasi?.produk || "-"})</div>
+              <div><b>C. DIFERENSIASI:</b> Konten (${mod.diferensiasi?.konten || "-"}) | Proses (${mod.diferensiasi?.proses || "-"}) | Produk (${mod.diferensiasi?.produk || "-"})</div>
               <div><b>PENGAYAAN & REMEDIAL:</b> ${mod.pengayaan || "-"} | ${mod.remedial || "-"}</div>
               <div><b>REFLEKSI:</b> Guru (${mod.refleksiGuru || "-"}) | Siswa (${mod.refleksiSiswa || "-"})</div>
               <div><b>GLOSARIUM:</b> ${(mod.glosarium || []).map(g => `${g.istilah}: ${g.definisi}`).join("; ")}</div>
@@ -1621,7 +1620,7 @@ STRUKTUR JSON WAJIB:
       addKop();
 
       if (type === "analisis") {
-        pText("ANALISIS CP MENJADI TP", { align: AlignmentType.CENTER, bold: true, size: 24, after: 80 });
+        children.push(pText("ANALISIS CP MENJADI TP", { align: AlignmentType.CENTER, bold: true, size: 24, after: 80 }));
         const rows = currentData.analisisCpTp || [];
         children.push(new Table({
           width: { size: totalTableWidthDxa, type: WidthType.DXA }, borders: tableBorders,
@@ -1681,37 +1680,92 @@ STRUKTUR JSON WAJIB:
         addSignature();
       } else if (type === "modul") {
         const modList = currentData.modulAjar?.modulList || [];
+        const makeListCell = (items, widthPct) => {
+          const arr = Array.isArray(items) && items.length ? items : ["-"];
+          const colDxa = Math.round((widthPct / 100) * totalTableWidthDxa);
+          return new TableCell({
+            width: { size: colDxa, type: WidthType.DXA },
+            margins: cellMargin,
+            children: arr.map((txt, i) => new Paragraph({
+              spacing: { before: 15, after: 15, line: 230 },
+              children: [new TextRun({ text: `${i + 1}. ${txt}`, font: FONT_NAME, size: 20 })]
+            }))
+          });
+        };
+
         modList.forEach((mod, mIdx) => {
           if (mIdx > 0) {
             children.push(new Paragraph({ text: "", pageBreakBefore: true }));
             addKop();
           }
           children.push(
-            pText(`MODUL AJAR ${mod.modulKe} — ${mod.materi.toUpperCase()}`, { align: AlignmentType.CENTER, bold: true, size: 24, after: 60 }),
-            pText(`Mata Pelajaran: ${currentMeta.mapel} | Kelas: ${currentMeta.kelas} | Semester: ${currentMeta.semester}`, { bold: true, size: 20 }),
-            pText(`Alokasi Waktu: ${mod.jp} JP (${(mod.pertemuan || []).length} Pertemuan @ ${currentMeta.jpPerPertemuan} JP/minggu) | Kode TP: ${mod.kodeTp || "-"}`, { size: 20, after: 60 }),
-            pText(`Profil Lulusan: ${mod.profilLulusan}`, { size: 20 }),
-            pText(`Pemahaman Bermakna: ${mod.pemahamanBermakna}`, { size: 20 }),
-            pText(`Asesmen: Diagnostik (${mod.asesmen?.diagnostik || "-"}) | Formatif (${mod.asesmen?.formatif || "-"}) | Sumatif (${mod.asesmen?.sumatif || "-"})`, { size: 20, after: 60 })
+            pText(`MODUL AJAR ${mod.modulKe} — ${mod.materi.toUpperCase()}`, { align: AlignmentType.CENTER, bold: true, size: 24, after: 80 }),
+            pText("A. INFORMASI UMUM", { bold: true, size: 21, before: 40, after: 20 }),
+            new Table({
+              width: { size: totalTableWidthDxa, type: WidthType.DXA },
+              borders: noBorder,
+              rows: [
+                ["Nama Sekolah", school.namaSekolah || "-"],
+                ["Mata Pelajaran", currentMeta.mapel],
+                ["Kelas / Fase / Semester", `${currentMeta.kelas} / ${currentMeta.semester}`],
+                ["Alokasi Waktu", `${mod.jp} JP (${(mod.pertemuan || []).length} Pertemuan @ ${currentMeta.jpPerPertemuan} JP/minggu)`],
+                ["Kode TP Tercakup", mod.kodeTp || "-"],
+                ["Guru Mata Pelajaran", school.namaGuru || "-"]
+              ].map(([k, v]) => new TableRow({
+                children: [
+                  new TableCell({ width: { size: Math.round(0.28 * totalTableWidthDxa), type: WidthType.DXA }, children: [pText(k, { bold: true, size: 20, before: 5, after: 5 })] }),
+                  new TableCell({ width: { size: Math.round(0.03 * totalTableWidthDxa), type: WidthType.DXA }, children: [pText(":", { size: 20, before: 5, after: 5 })] }),
+                  new TableCell({ width: { size: Math.round(0.69 * totalTableWidthDxa), type: WidthType.DXA }, children: [pText(v, { size: 20, before: 5, after: 5 })] })
+                ]
+              }))
+            }),
+            pText("B. KOMPONEN INTI", { bold: true, size: 21, before: 80, after: 20 }),
+            pText("Profil Lulusan:", { bold: true, size: 20, before: 20, after: 5 }),
+            pText(mod.profilLulusan || "-", { size: 20, after: 40 }),
+            pText("Pemahaman Bermakna:", { bold: true, size: 20, before: 20, after: 5 }),
+            pText(mod.pemahamanBermakna || "-", { size: 20, after: 40 }),
+            pText("Asesmen:", { bold: true, size: 20, before: 20, after: 5 }),
+            pText(`1. Diagnostik: ${mod.asesmen?.diagnostik || "-"}`, { size: 20, after: 15 }),
+            pText(`2. Formatif: ${mod.asesmen?.formatif || "-"}`, { size: 20, after: 15 }),
+            pText(`3. Sumatif: ${mod.asesmen?.sumatif || "-"}`, { size: 20, after: 50 }),
+            pText(`C. LANGKAH-LANGKAH PEMBELAJARAN (${(mod.pertemuan || []).length} PERTEMUAN)`, { bold: true, size: 21, before: 60, after: 30 })
           );
 
           (mod.pertemuan || []).forEach(p => {
-            children.push(new Table({
-              width: { size: totalTableWidthDxa, type: WidthType.DXA }, borders: tableBorders,
-              rows: [
-                new TableRow({ tableHeader: true, cantSplit: true, children: [new TableCell({ columnSpan: 2, width: { size: totalTableWidthDxa, type: WidthType.DXA }, margins: cellMargin, shading: { type: ShadingType.CLEAR, fill: "D9E1F2" }, children: [pText(`Pertemuan ${p.pertemuanKe} — ${p.judul}`, { bold: true, size: 20 })] })] }),
-                new TableRow({ cantSplit: true, children: [makeCell("Tujuan", true, 22), makeCell(p.tpPertemuan, false, 78)] }),
-                new TableRow({ cantSplit: true, children: [makeCell("Pendahuluan", true, 22), makeCell((p.pendahuluan?.langkah || []).join(" • "), false, 78)] }),
-                new TableRow({ cantSplit: true, children: [makeCell("Inti", true, 22), makeCell((p.inti?.langkah || []).join(" • "), false, 78)] }),
-                new TableRow({ cantSplit: true, children: [makeCell("Penutup", true, 22), makeCell((p.penutup?.langkah || []).join(" • "), false, 78)] })
-              ]
-            }), new Paragraph({ text: "" }));
+            children.push(
+              pText(`Pertemuan ${p.pertemuanKe} — ${p.judul}`, { bold: true, size: 20, before: 60, after: 20 }),
+              new Table({
+                width: { size: totalTableWidthDxa, type: WidthType.DXA },
+                borders: tableBorders,
+                rows: [
+                  new TableRow({ cantSplit: true, children: [makeCell("Tujuan", true, 22), makeCell(p.tpPertemuan || "-", false, 78)] }),
+                  new TableRow({ cantSplit: true, children: [makeCell(`Pendahuluan (${p.pendahuluan?.menit || 15} mnt)`, true, 22), makeListCell(p.pendahuluan?.langkah, 78)] }),
+                  new TableRow({ cantSplit: true, children: [makeCell(`Kegiatan Inti (${p.inti?.menit || 60} mnt)`, true, 22), makeListCell(p.inti?.langkah, 78)] }),
+                  new TableRow({ cantSplit: true, children: [makeCell(`Penutup (${p.penutup?.menit || 15} mnt)`, true, 22), makeListCell(p.penutup?.langkah, 78)] })
+                ]
+              })
+            );
           });
 
+          const glosText = (mod.glosarium || []).map(g => `${g.istilah}: ${g.definisi}`).join("; ") || "-";
+          const pustakaText = (mod.daftarPustaka || []).join("; ") || "-";
+
           children.push(
-            pText(`Diferensiasi: ${mod.diferensiasi?.konten || "-"} | ${mod.diferensiasi?.proses || "-"} | ${mod.diferensiasi?.produk || "-"}`, { size: 20 }),
-            pText(`Pengayaan & Remedial: ${mod.pengayaan || "-"} | ${mod.remedial || "-"}`, { size: 20 }),
-            pText(`Refleksi: Guru (${mod.refleksiGuru || "-"}) | Siswa (${mod.refleksiSiswa || "-"})`, { size: 20 })
+            pText("D. LAMPIRAN & TINDAK LANJUT", { bold: true, size: 21, before: 80, after: 20 }),
+            pText("Diferensiasi Pembelajaran:", { bold: true, size: 20, before: 20, after: 5 }),
+            pText(`• Konten: ${mod.diferensiasi?.konten || "-"}`, { size: 20, after: 10 }),
+            pText(`• Proses: ${mod.diferensiasi?.proses || "-"}`, { size: 20, after: 10 }),
+            pText(`• Produk: ${mod.diferensiasi?.produk || "-"}`, { size: 20, after: 30 }),
+            pText("Pengayaan & Remedial:", { bold: true, size: 20, before: 20, after: 5 }),
+            pText(`• Pengayaan: ${mod.pengayaan || "-"}`, { size: 20, after: 10 }),
+            pText(`• Remedial: ${mod.remedial || "-"}`, { size: 20, after: 30 }),
+            pText("Refleksi:", { bold: true, size: 20, before: 20, after: 5 }),
+            pText(`• Guru: ${mod.refleksiGuru || "-"}`, { size: 20, after: 10 }),
+            pText(`• Peserta Didik: ${mod.refleksiSiswa || "-"}`, { size: 20, after: 30 }),
+            pText("Glosarium:", { bold: true, size: 20, before: 20, after: 5 }),
+            pText(glosText, { size: 20, after: 30 }),
+            pText("Daftar Pustaka:", { bold: true, size: 20, before: 20, after: 5 }),
+            pText(pustakaText, { size: 20, after: 30 })
           );
           addSignature();
         });
