@@ -215,6 +215,32 @@
               </div>
             </div>
 
+            <!-- ALOKASI BULAN EFEKTIF 1 SEMESTER -->
+            <div class="bg-amber-50/70 p-4 rounded-xl border border-amber-200 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label class="text-xs font-extrabold text-amber-950 uppercase">Rincian Minggu Efektif (1 Semester — 6 Bulan)</label>
+                  <p class="text-[11px] text-amber-800">Sesuaikan kalender pendidikan sekolah Anda. Otomatis masuk ke dokumen Alokasi Waktu & Excel.</p>
+                </div>
+                <span id="bulan-efektif-summary" class="text-xs font-extrabold bg-amber-200/80 text-amber-950 px-2.5 py-1 rounded-lg"></span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs bg-white rounded-lg overflow-hidden border border-amber-200">
+                  <thead class="bg-amber-100 text-amber-950">
+                    <tr>
+                      <th class="p-1.5 text-left">Bulan</th>
+                      <th class="p-1.5 w-20">Jml Minggu</th>
+                      <th class="p-1.5 w-20">Tdk Efektif</th>
+                      <th class="p-1.5 w-20">Efektif</th>
+                      <th class="p-1.5 text-left">Keterangan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="manual-bulan-list"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- DAFTAR MATERI 1 SEMESTER -->
             <div class="bg-indigo-50/70 p-4 rounded-xl border border-indigo-200 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -267,12 +293,12 @@
 
             <div id="status-loading" class="hidden bg-blue-50 border border-blue-200 p-4 rounded-xl flex items-center gap-3">
               <div class="w-6 h-6 border-4 border-blue-600 border-t-transparent rounded-full animate-spin shrink-0"></div>
-              <div id="status-loading-text" class="text-sm font-bold text-blue-900">Sedang menyusun perangkat...</div>
+              <div id="status-loading-text" class="text-sm font-bold text-blue-900">Sedang menyusun perangkat 1 semester...</div>
             </div>
             <div id="status-error" class="hidden bg-red-50 border border-red-200 text-red-700 p-3.5 rounded-xl text-xs font-semibold"></div>
 
             <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-extrabold py-4 rounded-xl shadow-lg text-base transition">
-              🚀 GENERATE 7 DOKUMEN (MODUL TERPISAH PER MATERI)
+              🚀 GENERATE 7 DOKUMEN 1 SEMESTER
             </button>
           </form>
         </div>
@@ -286,7 +312,7 @@
             <button data-tab="atp" class="tab-doc px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">2. ATP</button>
             <button data-tab="iktp" class="tab-doc px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">3. IKTP</button>
             <button data-tab="alokasi" class="tab-doc px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">4. Alokasi Waktu</button>
-            <button data-tab="prota" class="tab-doc px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">5. PROTA</button>
+            <button data-tab="prota" class="tab-doc px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">5. PROTA (1 Sem)</button>
             <button data-tab="modul" class="tab-doc px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">6. Modul Ajar</button>
             <button data-tab="lkpd" class="tab-doc px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">7. LKPD</button>
           </div>
@@ -360,7 +386,7 @@
       <section id="view-riwayat" class="view-section hidden max-w-5xl mx-auto space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-xl font-extrabold text-slate-900">Riwayat Perangkat Tersimpan</h2>
-          <span id="history-total-size" class="text-xs font-bold bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full">Total: 0 B</span>
+          <span id="history-total-size" class="text-xs font-bold bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full">Total: 0</span>
         </div>
         <div id="history-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
@@ -459,6 +485,7 @@
       const savedKey = localStorage.getItem("mp_gemini_key_v8");
       if (savedKey) document.getElementById("f-apikey").value = savedKey;
       populateSchoolForm();
+      renderManualBulanUI();
       renderManualMateriUI();
       renderHistory();
     }
@@ -487,6 +514,8 @@
     jenjangSelect.addEventListener("change", updateKelasOptions);
     updateKelasOptions();
 
+    document.getElementById("f-semester").addEventListener("change", renderManualBulanUI);
+
     document.querySelectorAll("input[name='mode-ai']").forEach(r => {
       r.addEventListener("change", (e) => {
         const isApi = e.target.value === "api";
@@ -499,6 +528,51 @@
       document.getElementById("f-manual-json").value = "";
       document.getElementById("status-error").classList.add("hidden");
     });
+
+    function getActiveSemesterCode() {
+      return document.getElementById("f-semester").value.includes("Genap") ? "2" : "1";
+    }
+
+    function renderManualBulanUI() {
+      const semCode = getActiveSemesterCode();
+      const list = manualBulanStore[semCode] || (semCode === "1" ? DEFAULT_BULAN_GANJIL : DEFAULT_BULAN_GENAP);
+      manualBulanStore[semCode] = list;
+      const tbody = document.getElementById("manual-bulan-list");
+      tbody.innerHTML = "";
+      let totalMingguEf = 0;
+
+      list.forEach((b, idx) => {
+        b.efektif = Math.max(0, (Number(b.jumlahMinggu) || 0) - (Number(b.tidakEfektif) || 0));
+        totalMingguEf += b.efektif;
+        const tr = document.createElement("tr");
+        tr.className = "border-t border-amber-100";
+        tr.innerHTML = `
+          <td class="p-1.5 font-semibold text-slate-800">${b.bulan}</td>
+          <td class="p-1"><input type="number" min="0" max="6" value="${b.jumlahMinggu}" class="w-full border rounded px-1.5 py-0.5 text-center b-jml" /></td>
+          <td class="p-1"><input type="number" min="0" max="6" value="${b.tidakEfektif}" class="w-full border rounded px-1.5 py-0.5 text-center b-tdk" /></td>
+          <td class="p-1 text-center font-extrabold text-emerald-700">${b.efektif}</td>
+          <td class="p-1"><input type="text" value="${(b.keterangan || "").replace(/"/g, "&quot;")}" class="w-full border rounded px-1.5 py-0.5 text-xs b-ket" /></td>
+        `;
+        tr.querySelector(".b-jml").addEventListener("input", (e) => {
+          list[idx].jumlahMinggu = Math.max(0, Number(e.target.value) || 0);
+          localStorage.setItem("mp_manual_bulan_v8", JSON.stringify(manualBulanStore));
+          renderManualBulanUI();
+        });
+        tr.querySelector(".b-tdk").addEventListener("input", (e) => {
+          list[idx].tidakEfektif = Math.max(0, Number(e.target.value) || 0);
+          localStorage.setItem("mp_manual_bulan_v8", JSON.stringify(manualBulanStore));
+          renderManualBulanUI();
+        });
+        tr.querySelector(".b-ket").addEventListener("input", (e) => {
+          list[idx].keterangan = e.target.value;
+          localStorage.setItem("mp_manual_bulan_v8", JSON.stringify(manualBulanStore));
+        });
+        tbody.appendChild(tr);
+      });
+
+      const jpW = Math.max(1, Number(document.getElementById("f-jp").value) || 4);
+      document.getElementById("bulan-efektif-summary").textContent = `${totalMingguEf} Minggu Efektif = ${totalMingguEf * jpW} JP`;
+    }
 
     function hitungJumlahPertemuanModul(jpMateri, jpPerMinggu) {
       return Math.max(1, Math.round((Number(jpMateri) || 1) / Math.max(1, Number(jpPerMinggu) || 1)));
@@ -540,6 +614,7 @@
       document.getElementById("manual-materi-summary").textContent = `Total: ${manualMateriList.length} Modul Terpisah | ${totalJp} JP`;
       document.getElementById("f-pertemuan").value = manualMateriList.length;
       document.getElementById("calc-pertemuan-hint").textContent = `${manualMateriList.length} Modul Ajar`;
+      renderManualBulanUI();
     }
 
     document.getElementById("btn-add-materi").addEventListener("click", () => {
@@ -643,7 +718,7 @@
     });
 
     function getFormMeta() {
-      const semCode = document.getElementById("f-semester").value.includes("Genap") ? "2" : "1";
+      const semCode = getActiveSemesterCode();
       const jpPerMinggu = Math.max(1, Number(document.getElementById("f-jp").value) || 4);
       const manualMateri = manualMateriList.map((m, i) => ({
         no: i + 1,
@@ -672,14 +747,88 @@
     }
 
     function buildPrompt(meta) {
-      return `Susun perangkat pembelajaran 1 semester (${meta.semester}) untuk ${meta.mapel} ${meta.kelas} (${meta.kurikulum}).
-Materi terpisah: ${meta.manualMateri.map(m => `Modul ${m.no}: ${m.materi} (${m.jp} JP, ${m.jumlahPertemuan} pertemuan)`).join("; ")}.
-Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, alokasiWaktu, prota, modulAjar: { modulList: [...] }, lkpd.`;
+      const daftarMateri = meta.manualMateri.map(m =>
+        `- Modul ${m.no}: "${m.materi}" (${m.jp} JP, ${m.jumlahPertemuan} pertemuan)`
+      ).join("\n");
+      const cpNote = meta.cpInput ? `Gunakan CP berikut: "${meta.cpInput}".` : "Gunakan Capaian Pembelajaran (CP) resmi BSKAP terbaru yang sesuai.";
+
+      return `Anda adalah pakar kurikulum Indonesia. Susun perangkat pembelajaran lengkap untuk **1 SEMESTER** (${meta.semester}, Tahun Pelajaran ${meta.tahunPelajaran}).
+- Kurikulum: ${meta.kurikulum}
+- Jenjang / Kelas / Fase: ${meta.jenjang} / ${meta.kelas}
+- Mata Pelajaran: ${meta.mapel}
+- JP per Minggu: ${meta.jpPerPertemuan} JP (@ ${meta.durasiJp} menit)
+- Model Pembelajaran: ${meta.model}
+${cpNote}
+
+Daftar Materi (1 baris = 1 Modul Ajar terpisah):
+${daftarMateri}
+
+Keluarkan HANYA objek JSON valid (tanpa teks tambahan atau markdown) dengan struktur:
+{
+  "cpUtama": "Teks CP utama untuk semester ini",
+  "analisisCpTp": [
+    { "no": 1, "elemen": "...", "konten": "...", "kompetensi": "...", "kodeTp": "${meta.semesterCode}.1", "tp": "..." }
+  ],
+  "atp": [
+    { "no": 1, "kodeTp": "${meta.semesterCode}.1", "tp": "...", "alokasiWaktu": "XX JP", "materiAjar": "..." }
+  ],
+  "iktp": [
+    { "no": 1, "kodeTp": "${meta.semesterCode}.1", "tp": "...", "indikator": ["Indikator 1", "Indikator 2"] }
+  ],
+  "prota": [
+    { "no": 1, "kodeTp": "${meta.semesterCode}.1", "tp": "...", "materi": "...", "jp": 36 }
+  ],
+  "modulAjar": {
+    "modulList": [
+      {
+        "modulKe": 1,
+        "materi": "...",
+        "jp": 36,
+        "kodeTp": "${meta.semesterCode}.1",
+        "kondisiAwal": "...",
+        "saranaPrasarana": "...",
+        "targetPesertaDidik": "...",
+        "profilLulusan": "...",
+        "pemahamanBermakna": "...",
+        "pertanyaanPemantik": ["..."],
+        "asesmen": { "diagnostik": "...", "formatif": "...", "sumatif": "..." },
+        "pertemuan": [
+          {
+            "pertemuanKe": 1,
+            "judul": "...",
+            "tpPertemuan": "...",
+            "pendahuluan": { "menit": 15, "langkah": ["...", "..."] },
+            "inti": { "menit": ${Math.max(15, meta.jpPerPertemuan * meta.durasiJp - 30)}, "langkah": ["...", "...", "..."] },
+            "penutup": { "menit": 15, "langkah": ["...", "..."] }
+          }
+        ],
+        "diferensiasi": { "konten": "...", "proses": "...", "produk": "..." },
+        "pengayaan": "...",
+        "remedial": "...",
+        "refleksiGuru": "...",
+        "refleksiSiswa": "...",
+        "glosarium": [{ "istilah": "...", "definisi": "..." }],
+        "daftarPustaka": ["..."]
+      }
+    ]
+  },
+  "lkpd": [
+    {
+      "pertemuanKe": 1,
+      "kodeTp": "${meta.semesterCode}.1",
+      "judul": "LKPD — ...",
+      "tujuan": "...",
+      "petunjuk": ["..."],
+      "materiRingkas": "...",
+      "tugas": [{ "no": 1, "soal": "..." }, { "no": 2, "soal": "..." }]
+    }
+  ]
+}`;
     }
 
     document.getElementById("btn-copy-prompt").addEventListener("click", () => {
       navigator.clipboard.writeText(buildPrompt(getFormMeta()));
-      alert("Prompt berhasil disalin.");
+      alert("Prompt 1 semester berhasil disalin.");
     });
 
     function parseJsonSafe(raw) {
@@ -710,7 +859,7 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
           materi: mat.materi,
           jp: mat.jp,
           jumlahPertemuan: mat.jumlahPertemuan,
-          kodeTp: src.kodeTp || `${meta.semesterCode}.1`,
+          kodeTp: src.kodeTp || `${meta.semesterCode}.${mIdx + 1}`,
           kondisiAwal: src.kondisiAwal || "Peserta didik memahami konsep prasyarat dasar terkait materi.",
           saranaPrasarana: src.saranaPrasarana || "Buku teks, LKPD, papan tulis, proyektor, alat/bahan praktikum sederhana.",
           targetPesertaDidik: src.targetPesertaDidik || `Peserta didik reguler kelas ${meta.kelas}`,
@@ -745,11 +894,19 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
           const apiKey = document.getElementById("f-apikey").value.trim();
           if (!apiKey) throw new Error("Masukkan Gemini API Key.");
           localStorage.setItem("mp_gemini_key_v8", apiKey);
-          const res = await fetch(`[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$){encodeURIComponent(apiKey)}`, {
+          const url = `[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$){encodeURIComponent(apiKey)}`;
+          const res = await fetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ parts: [{ text: buildPrompt(meta) }] }], generationConfig: { temperature: 0.25, responseMimeType: "application/json" } })
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: buildPrompt(meta) }] }],
+              generationConfig: { temperature: 0.25, responseMimeType: "application/json" }
+            })
           });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+          }
           const json = await res.json();
           parsed = parseJsonSafe(json.candidates[0].content.parts[0].text);
         } else {
@@ -758,22 +915,22 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
 
         parsed.modulAjar = parsed.modulAjar || {};
         parsed.modulAjar.modulList = normalizeModulList(parsed, meta);
-        parsed.alokasiWaktu = parsed.alokasiWaktu || {
+        parsed.alokasiWaktu = {
           bulanEfektif: meta.manualBulan,
           distribusiMateri: meta.manualMateri,
           cadanganJp: meta.cadanganJp
         };
-        parsed.lkpd = parsed.lkpd || meta.manualMateri.map((m, i) => ({
-          pertemuanKe: i + 1,
-          kodeTp: "-",
-          judul: `LKPD — ${m.materi}`,
-          tujuan: `Memahami ${m.materi}`,
-          petunjuk: ["Kerjakan secara berkelompok"],
-          materiRingkas: m.materi,
-          ilustrasiSvg: "",
-          keteranganVisual: "",
-          tugas: [{ no: 1, soal: `Jelaskan konsep utama ${m.materi}` }]
-        }));
+        if (!Array.isArray(parsed.lkpd) || !parsed.lkpd.length) {
+          parsed.lkpd = meta.manualMateri.map((m, i) => ({
+            pertemuanKe: i + 1,
+            kodeTp: `${meta.semesterCode}.${i + 1}`,
+            judul: `LKPD — ${m.materi}`,
+            tujuan: `Memahami ${m.materi}`,
+            petunjuk: ["Kerjakan secara berkelompok"],
+            materiRingkas: m.materi,
+            tugas: [{ no: 1, soal: `Jelaskan konsep utama ${m.materi}` }]
+          }));
+        }
 
         currentMeta = meta;
         currentData = parsed;
@@ -835,7 +992,8 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
           </tr>
         </table>`;
       if (mode === "modul") return kop;
-      return kop + `<div class="text-center font-bold text-base uppercase mb-3">${judulDok}</div>`;
+      return kop + `<div class="text-center font-bold text-base uppercase mb-1">${judulDok}</div>
+        <div class="text-center text-xs mb-3">${currentMeta.mapel} • ${currentMeta.kelas} • Semester ${currentMeta.semester} • TP ${currentMeta.tahunPelajaran}</div>`;
     }
 
     function signatureHtml() {
@@ -844,8 +1002,8 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
       return `
         <table class="no-border mt-8 text-sm">
           <tr>
-            <td width="55%">Mengetahui,<br/>Kepala Sekolah<br/><br/><br/><br/><b><u>${school.namaKepalaSekolah || "_________________________"}</u></b></td>
-            <td width="45%">${kota}, ${tgl}<br/>Guru Mata Pelajaran<br/><br/><br/><br/><b><u>${school.namaGuru || "_________________________"}</u></b></td>
+            <td width="55%">Mengetahui,<br/>Kepala Sekolah<br/><br/><br/><br/><b><u>${school.namaKepalaSekolah || "_________________________"}</u></b>${school.nipKepalaSekolah ? `<br/>NIP. ${school.nipKepalaSekolah}` : ""}</td>
+            <td width="45%">${kota}, ${tgl}<br/>Guru Mata Pelajaran<br/><br/><br/><br/><b><u>${school.namaGuru || "_________________________"}</u></b>${school.nipGuru ? `<br/>NIP. ${school.nipGuru}` : ""}</td>
           </tr>
         </table>`;
     }
@@ -872,7 +1030,7 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
         const atpTerkait = (d.atp || []).filter(r => !kodeList.length || kodeList.includes(String(r.kodeTp).trim()));
         const iktpTerkait = (d.iktp || []).filter(r => !kodeList.length || kodeList.includes(String(r.kodeTp).trim()));
 
-        document.getElementById("hasil-subtitle").textContent = `Menampilkan Modul ${mod.modulKe}: ${mod.materi} (Format Resmi Terintegrasi ATP & IKTP)`;
+        document.getElementById("hasil-subtitle").textContent = `Menampilkan Modul ${mod.modulKe}: ${mod.materi} (1 Semester)`;
 
         html += headerHtml(`MODUL AJAR ${mod.modulKe}`, "modul");
         html += `
@@ -934,33 +1092,47 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
             <tr><td><b>Daftar Pustaka</b></td><td>${toReadableText(mod.daftarPustaka)}</td></tr>
           </table>` + signatureHtml();
       } else if (tab === "analisis") {
+        document.getElementById("hasil-subtitle").textContent = "Analisis Capaian Pembelajaran (CP) menjadi Tujuan Pembelajaran (TP)";
         html += headerHtml("ANALISIS CP MENJADI TP");
         html += `<table><thead><tr><th>No</th><th>Elemen</th><th>Konten</th><th>Kompetensi</th><th>Kode TP</th><th>TP</th></tr></thead><tbody>`;
-        (d.analisisCpTp || []).forEach(r => html += `<tr><td>${r.no}</td><td>${r.elemen}</td><td>${r.konten}</td><td>${r.kompetensi}</td><td>${r.kodeTp}</td><td>${r.tp}</td></tr>`);
+        (d.analisisCpTp || []).forEach(r => html += `<tr><td style="text-align:center;">${r.no}</td><td>${r.elemen}</td><td>${r.konten}</td><td>${r.kompetensi}</td><td style="text-align:center;">${r.kodeTp}</td><td>${r.tp}</td></tr>`);
         html += `</tbody></table>` + signatureHtml();
       } else if (tab === "atp") {
+        document.getElementById("hasil-subtitle").textContent = "Alur Tujuan Pembelajaran (ATP) — 1 Semester";
         html += headerHtml("ALUR TUJUAN PEMBELAJARAN (ATP)");
-        html += `<table><thead><tr><th>No</th><th>Kode</th><th>TP</th><th>JP</th><th>Materi</th></tr></thead><tbody>`;
-        (d.atp || []).forEach(r => html += `<tr><td>${r.no}</td><td>${r.kodeTp}</td><td>${r.tp}</td><td>${r.alokasiWaktu}</td><td>${r.materiAjar}</td></tr>`);
+        html += `<table><thead><tr><th>No</th><th>Kode</th><th>Tujuan Pembelajaran (TP)</th><th>Alokasi</th><th>Materi</th></tr></thead><tbody>`;
+        (d.atp || []).forEach(r => html += `<tr><td style="text-align:center;">${r.no}</td><td style="text-align:center;">${r.kodeTp}</td><td>${r.tp}</td><td style="text-align:center;">${r.alokasiWaktu}</td><td>${r.materiAjar}</td></tr>`);
         html += `</tbody></table>` + signatureHtml();
       } else if (tab === "iktp") {
-        html += headerHtml("IKTP");
-        html += `<table><thead><tr><th>No</th><th>Kode</th><th>TP</th><th>Indikator</th></tr></thead><tbody>`;
-        (d.iktp || []).forEach(r => html += `<tr><td>${r.no}</td><td>${r.kodeTp}</td><td>${r.tp}</td><td>${toReadableText(r.indikator)}</td></tr>`);
+        document.getElementById("hasil-subtitle").textContent = "Indikator Ketercapaian Tujuan Pembelajaran (IKTP)";
+        html += headerHtml("INDIKATOR KETERCAPAIAN TUJUAN PEMBELAJARAN (IKTP)");
+        html += `<table><thead><tr><th>No</th><th>Kode</th><th>TP</th><th>Indikator Ketercapaian</th></tr></thead><tbody>`;
+        (d.iktp || []).forEach(r => html += `<tr><td style="text-align:center;">${r.no}</td><td style="text-align:center;">${r.kodeTp}</td><td>${r.tp}</td><td>${toReadableText(r.indikator)}</td></tr>`);
         html += `</tbody></table>` + signatureHtml();
       } else if (tab === "alokasi") {
-        html += headerHtml("ANALISIS ALOKASI WAKTU");
-        html += `<table><thead><tr><th>No</th><th>Materi</th><th>JP</th><th>Pertemuan</th></tr></thead><tbody>`;
-        (d.alokasiWaktu?.distribusiMateri || []).forEach(m => html += `<tr><td>${m.no}</td><td>${m.materi}</td><td>${m.jp} JP</td><td>${hitungJumlahPertemuanModul(m.jp, currentMeta.jpPerPertemuan)}</td></tr>`);
-        html += `</tbody></table>` + signatureHtml();
+        document.getElementById("hasil-subtitle").textContent = "Analisis Alokasi Waktu — 1 Semester";
+        const bulanRows = d.alokasiWaktu?.bulanEfektif || [];
+        const totalMingguEf = bulanRows.reduce((s, b) => s + (Number(b.efektif) || 0), 0);
+        const totalJpEf = totalMingguEf * currentMeta.jpPerPertemuan;
+        html += headerHtml("ANALISIS ALOKASI WAKTU (1 SEMESTER)");
+        html += `<div class="font-bold text-sm mt-2">A. Perhitungan Minggu Efektif</div>
+          <table><thead><tr><th>No</th><th>Bulan</th><th>Jml Minggu</th><th>Tdk Efektif</th><th>Efektif</th><th>Keterangan</th></tr></thead><tbody>`;
+        bulanRows.forEach((b, i) => html += `<tr><td style="text-align:center;">${i + 1}</td><td>${b.bulan}</td><td style="text-align:center;">${b.jumlahMinggu}</td><td style="text-align:center;">${b.tidakEfektif}</td><td style="text-align:center;"><b>${b.efektif}</b></td><td>${b.keterangan || "-"}</td></tr>`);
+        html += `<tr><td colspan="4" style="text-align:right;"><b>Total Minggu Efektif (${currentMeta.jpPerPertemuan} JP/minggu)</b></td><td style="text-align:center;"><b>${totalMingguEf}</b></td><td><b>${totalJpEf} JP</b></td></tr></tbody></table>`;
+        html += `<div class="font-bold text-sm mt-4">B. Distribusi Jam Pelajaran (JP) per Materi</div>
+          <table><thead><tr><th>No</th><th>Materi Pokok</th><th>Alokasi (JP)</th><th>Jumlah Pertemuan</th></tr></thead><tbody>`;
+        (d.alokasiWaktu?.distribusiMateri || []).forEach(m => html += `<tr><td style="text-align:center;">${m.no}</td><td>${m.materi}</td><td style="text-align:center;">${m.jp} JP</td><td style="text-align:center;">${hitungJumlahPertemuanModul(m.jp, currentMeta.jpPerPertemuan)}</td></tr>`);
+        html += `<tr><td colspan="2" style="text-align:right;"><b>Cadangan JP</b></td><td style="text-align:center;"><b>${d.alokasiWaktu?.cadanganJp || 0} JP</b></td><td style="text-align:center;">-</td></tr></tbody></table>` + signatureHtml();
       } else if (tab === "prota") {
-        html += headerHtml("PROGRAM TAHUNAN (PROTA)");
-        html += `<table><thead><tr><th>No</th><th>Kode</th><th>TP</th><th>Materi</th><th>JP</th></tr></thead><tbody>`;
-        (d.prota || []).forEach(r => html += `<tr><td>${r.no}</td><td>${r.kodeTp}</td><td>${r.tp}</td><td>${r.materi}</td><td>${r.jp} JP</td></tr>`);
+        document.getElementById("hasil-subtitle").textContent = "Program 1 Semester (PROTA / PROSEM)";
+        html += headerHtml(`PROGRAM PEMBELAJARAN SEMESTER ${currentMeta.semester.toUpperCase()}`);
+        html += `<table><thead><tr><th>No</th><th>Kode</th><th>Tujuan Pembelajaran</th><th>Materi Pokok</th><th>JP</th></tr></thead><tbody>`;
+        (d.prota || []).forEach(r => html += `<tr><td style="text-align:center;">${r.no}</td><td style="text-align:center;">${r.kodeTp}</td><td>${r.tp}</td><td>${r.materi}</td><td style="text-align:center;">${r.jp} JP</td></tr>`);
         html += `</tbody></table>` + signatureHtml();
       } else if (tab === "lkpd") {
+        document.getElementById("hasil-subtitle").textContent = `Lembar Kerja Peserta Didik (${(d.lkpd || []).length} LKPD)`;
         (d.lkpd || []).forEach((item, i) => {
-          html += `<div class="lkpd-card ${i > 0 ? "page-break" : ""}"><div class="lkpd-banner"><h3 class="text-lg font-extrabold">${item.judul}</h3></div><div class="p-5 text-sm space-y-3"><p><b>Tujuan:</b> ${item.tujuan}</p><p>${item.materiRingkas}</p>${(item.tugas || []).map(t => `<div><b>${t.no}. ${t.soal}</b><div class="lkpd-lines"></div></div>`).join("")}</div></div>`;
+          html += `<div class="lkpd-card ${i > 0 ? "page-break" : ""}"><div class="lkpd-banner"><h3 class="text-lg font-extrabold">${item.judul}</h3><p class="text-xs opacity-90">Kode TP: ${item.kodeTp || "-"} • ${currentMeta.mapel} ${currentMeta.kelas}</p></div><div class="p-5 text-sm space-y-3"><p><b>Tujuan:</b> ${item.tujuan}</p><p>${item.materiRingkas}</p>${(item.tugas || []).map(t => `<div><b>${t.no}. ${t.soal}</b><div class="lkpd-lines"></div></div>`).join("")}</div></div>`;
         });
       }
 
@@ -1001,11 +1173,11 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
         spacing: { before: opts.before || 25, after: opts.after || 50, line: 240 },
         children: [new TextRun({ text: String(txt ?? "-"), font: FONT_NAME, size: opts.size || 21, bold: opts.bold || false, underline: opts.underline ? {} : undefined })]
       });
-      const makeCell = (txt, isHeader, widthPct) => new TableCell({
+      const makeCell = (txt, isHeader, widthPct, align = AlignmentType.LEFT) => new TableCell({
         width: { size: Math.round((widthPct / 100) * totalWidth), type: WidthType.DXA },
         margins: cellMargin,
         shading: isHeader ? { type: ShadingType.CLEAR, fill: "D9E1F2" } : undefined,
-        children: [pText(toReadableText(txt), { bold: isHeader, size: 20, before: 5, after: 5 })]
+        children: [pText(toReadableText(txt), { bold: isHeader, size: 20, before: 5, after: 5, align })]
       });
       const makeRow2 = (label, value, pctL = 30) => new TableRow({
         cantSplit: true,
@@ -1019,6 +1191,33 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
           children: arr.map((t, i) => pText(`${i + 1}. ${toReadableText(t)}`, { size: 20, before: 10, after: 15 }))
         });
       };
+      const makeSignatureTable = () => new Table({
+        width: { size: totalWidth, type: WidthType.DXA },
+        borders: noBorder,
+        rows: [new TableRow({
+          cantSplit: true,
+          children: [
+            new TableCell({
+              width: { size: Math.round(totalWidth / 2), type: WidthType.DXA },
+              children: [
+                pText("Mengetahui,", { size: 20, before: 5, after: 5 }),
+                pText("Kepala Sekolah", { size: 20, before: 0, after: 460 }),
+                pText(school.namaKepalaSekolah || "_________________________", { bold: true, underline: true, size: 20, before: 5, after: 5 }),
+                ...(school.nipKepalaSekolah && school.nipKepalaSekolah !== "-" ? [pText(`NIP. ${school.nipKepalaSekolah}`, { size: 20, before: 0, after: 5 })] : [])
+              ]
+            }),
+            new TableCell({
+              width: { size: Math.round(totalWidth / 2), type: WidthType.DXA },
+              children: [
+                pText(`${school.kota || "Tempat"}, ${school.tanggal || ".................... 2026"}`, { size: 20, before: 5, after: 5 }),
+                pText("Guru Mata Pelajaran", { size: 20, before: 0, after: 460 }),
+                pText(school.namaGuru || "_________________________", { bold: true, underline: true, size: 20, before: 5, after: 5 }),
+                ...(school.nipGuru && school.nipGuru !== "-" ? [pText(`NIP. ${school.nipGuru}`, { size: 20, before: 0, after: 5 })] : [])
+              ]
+            })
+          ]
+        })]
+      });
 
       const kopRowCells = [];
       const logoColDxa = school.logoDataUrl ? Math.round(0.12 * totalWidth) : 0;
@@ -1058,7 +1257,6 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
         children.push(
           pText(`MODUL AJAR ${mod.modulKe} — ${mod.materi.toUpperCase()}`, { align: AlignmentType.CENTER, bold: true, size: 24, after: 40 }),
           pText(`${currentMeta.kurikulum} • Terintegrasi ATP & IKTP`, { align: AlignmentType.CENTER, size: 19, after: 100 }),
-
           pText("I. INFORMASI UMUM", { bold: true, size: 21, before: 60, after: 20 }),
           new Table({
             width: { size: totalWidth, type: WidthType.DXA },
@@ -1078,7 +1276,6 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
               makeRow2("Model Pembelajaran", currentMeta.model || "-")
             ]
           }),
-
           pText("II. KOMPONEN INTI", { bold: true, size: 21, before: 100, after: 20 }),
           new Table({
             width: { size: totalWidth, type: WidthType.DXA },
@@ -1094,7 +1291,6 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
               makeRow2("Asesmen Sumatif", mod.asesmen?.sumatif || "-")
             ]
           }),
-
           pText(`KEGIATAN PEMBELAJARAN (${(mod.pertemuan || []).length} PERTEMUAN)`, { bold: true, size: 20, before: 80, after: 20 })
         );
 
@@ -1128,7 +1324,6 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
               makeRow2("Refleksi Peserta Didik", mod.refleksiSiswa || "-")
             ]
           }),
-
           pText("III. LAMPIRAN", { bold: true, size: 21, before: 100, after: 20 }),
           new Table({
             width: { size: totalWidth, type: WidthType.DXA },
@@ -1138,38 +1333,106 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
               makeRow2("Daftar Pustaka", mod.daftarPustaka || "-")
             ]
           }),
-
           new Paragraph({ text: "" }),
+          makeSignatureTable()
+        );
+      } else if (type === "analisis") {
+        children.push(
+          pText("ANALISIS CP MENJADI TP", { align: AlignmentType.CENTER, bold: true, size: 24, after: 40 }),
+          pText(`${currentMeta.mapel} • ${currentMeta.kelas} • Semester ${currentMeta.semester} • TP ${currentMeta.tahunPelajaran}`, { align: AlignmentType.CENTER, size: 19, after: 80 }),
           new Table({
             width: { size: totalWidth, type: WidthType.DXA },
-            borders: noBorder,
-            rows: [new TableRow({
-              cantSplit: true,
-              children: [
-                new TableCell({
-                  width: { size: Math.round(totalWidth / 2), type: WidthType.DXA },
-                  children: [
-                    pText("Mengetahui,", { size: 20, before: 5, after: 5 }),
-                    pText("Kepala Sekolah", { size: 20, before: 0, after: 460 }),
-                    pText(school.namaKepalaSekolah || "_________________________", { bold: true, underline: true, size: 20, before: 5, after: 5 }),
-                    ...(school.nipKepalaSekolah && school.nipKepalaSekolah !== "-" ? [pText(`NIP. ${school.nipKepalaSekolah}`, { size: 20, before: 0, after: 5 })] : [])
-                  ]
-                }),
-                new TableCell({
-                  width: { size: Math.round(totalWidth / 2), type: WidthType.DXA },
-                  children: [
-                    pText(`${school.kota || "Tempat"}, ${school.tanggal || ".................... 2026"}`, { size: 20, before: 5, after: 5 }),
-                    pText("Guru Mata Pelajaran", { size: 20, before: 0, after: 460 }),
-                    pText(school.namaGuru || "_________________________", { bold: true, underline: true, size: 20, before: 5, after: 5 }),
-                    ...(school.nipGuru && school.nipGuru !== "-" ? [pText(`NIP. ${school.nipGuru}`, { size: 20, before: 0, after: 5 })] : [])
-                  ]
-                })
-              ]
-            })]
-          })
+            borders: tableBorders,
+            rows: [
+              new TableRow({ children: [makeCell("No", true, 6, AlignmentType.CENTER), makeCell("Elemen", true, 16), makeCell("Konten", true, 18), makeCell("Kompetensi", true, 18), makeCell("Kode TP", true, 10, AlignmentType.CENTER), makeCell("TP", true, 32)] }),
+              ...(currentData.analisisCpTp || []).map(r => new TableRow({ cantSplit: true, children: [makeCell(r.no, false, 6, AlignmentType.CENTER), makeCell(r.elemen, false, 16), makeCell(r.konten, false, 18), makeCell(r.kompetensi, false, 18), makeCell(r.kodeTp, false, 10, AlignmentType.CENTER), makeCell(r.tp, false, 32)] }))
+            ]
+          }),
+          new Paragraph({ text: "" }),
+          makeSignatureTable()
         );
-      } else {
-        children.push(pText(`DOKUMEN ${type.toUpperCase()} — ${currentMeta.mapel}`, { bold: true, size: 22 }));
+      } else if (type === "atp") {
+        children.push(
+          pText("ALUR TUJUAN PEMBELAJARAN (ATP)", { align: AlignmentType.CENTER, bold: true, size: 24, after: 40 }),
+          pText(`${currentMeta.mapel} • ${currentMeta.kelas} • Semester ${currentMeta.semester} • TP ${currentMeta.tahunPelajaran}`, { align: AlignmentType.CENTER, size: 19, after: 80 }),
+          new Table({
+            width: { size: totalWidth, type: WidthType.DXA },
+            borders: tableBorders,
+            rows: [
+              new TableRow({ children: [makeCell("No", true, 6, AlignmentType.CENTER), makeCell("Kode", true, 10, AlignmentType.CENTER), makeCell("Tujuan Pembelajaran (TP)", true, 44), makeCell("Alokasi", true, 12, AlignmentType.CENTER), makeCell("Materi", true, 28)] }),
+              ...(currentData.atp || []).map(r => new TableRow({ cantSplit: true, children: [makeCell(r.no, false, 6, AlignmentType.CENTER), makeCell(r.kodeTp, false, 10, AlignmentType.CENTER), makeCell(r.tp, false, 44), makeCell(r.alokasiWaktu, false, 12, AlignmentType.CENTER), makeCell(r.materiAjar, false, 28)] }))
+            ]
+          }),
+          new Paragraph({ text: "" }),
+          makeSignatureTable()
+        );
+      } else if (type === "iktp") {
+        children.push(
+          pText("INDIKATOR KETERCAPAIAN TUJUAN PEMBELAJARAN (IKTP)", { align: AlignmentType.CENTER, bold: true, size: 24, after: 40 }),
+          pText(`${currentMeta.mapel} • ${currentMeta.kelas} • Semester ${currentMeta.semester} • TP ${currentMeta.tahunPelajaran}`, { align: AlignmentType.CENTER, size: 19, after: 80 }),
+          new Table({
+            width: { size: totalWidth, type: WidthType.DXA },
+            borders: tableBorders,
+            rows: [
+              new TableRow({ children: [makeCell("No", true, 6, AlignmentType.CENTER), makeCell("Kode", true, 10, AlignmentType.CENTER), makeCell("TP", true, 34), makeCell("Indikator Ketercapaian", true, 50)] }),
+              ...(currentData.iktp || []).map(r => new TableRow({ cantSplit: true, children: [makeCell(r.no, false, 6, AlignmentType.CENTER), makeCell(r.kodeTp, false, 10, AlignmentType.CENTER), makeCell(r.tp, false, 34), makeCell(toReadableText(r.indikator), false, 50)] }))
+            ]
+          }),
+          new Paragraph({ text: "" }),
+          makeSignatureTable()
+        );
+      } else if (type === "alokasi") {
+        const bulanRows = currentData.alokasiWaktu?.bulanEfektif || [];
+        children.push(
+          pText("ANALISIS ALOKASI WAKTU (1 SEMESTER)", { align: AlignmentType.CENTER, bold: true, size: 24, after: 40 }),
+          pText(`${currentMeta.mapel} • ${currentMeta.kelas} • Semester ${currentMeta.semester} • TP ${currentMeta.tahunPelajaran}`, { align: AlignmentType.CENTER, size: 19, after: 80 }),
+          pText("A. Perhitungan Minggu Efektif", { bold: true, size: 21, before: 40, after: 20 }),
+          new Table({
+            width: { size: totalWidth, type: WidthType.DXA },
+            borders: tableBorders,
+            rows: [
+              new TableRow({ children: [makeCell("No", true, 7, AlignmentType.CENTER), makeCell("Bulan", true, 23), makeCell("Jml Minggu", true, 15, AlignmentType.CENTER), makeCell("Tdk Efektif", true, 15, AlignmentType.CENTER), makeCell("Efektif", true, 12, AlignmentType.CENTER), makeCell("Keterangan", true, 28)] }),
+              ...bulanRows.map((b, i) => new TableRow({ cantSplit: true, children: [makeCell(i + 1, false, 7, AlignmentType.CENTER), makeCell(b.bulan, false, 23), makeCell(b.jumlahMinggu, false, 15, AlignmentType.CENTER), makeCell(b.tidakEfektif, false, 15, AlignmentType.CENTER), makeCell(b.efektif, false, 12, AlignmentType.CENTER), makeCell(b.keterangan || "-", false, 28)] }))
+            ]
+          }),
+          pText("B. Distribusi Jam Pelajaran (JP) per Materi", { bold: true, size: 21, before: 100, after: 20 }),
+          new Table({
+            width: { size: totalWidth, type: WidthType.DXA },
+            borders: tableBorders,
+            rows: [
+              new TableRow({ children: [makeCell("No", true, 8, AlignmentType.CENTER), makeCell("Materi Pokok", true, 52), makeCell("JP", true, 20, AlignmentType.CENTER), makeCell("Pertemuan", true, 20, AlignmentType.CENTER)] }),
+              ...(currentData.alokasiWaktu?.distribusiMateri || []).map(m => new TableRow({ cantSplit: true, children: [makeCell(m.no, false, 8, AlignmentType.CENTER), makeCell(m.materi, false, 52), makeCell(`${m.jp} JP`, false, 20, AlignmentType.CENTER), makeCell(hitungJumlahPertemuanModul(m.jp, currentMeta.jpPerPertemuan), false, 20, AlignmentType.CENTER)] })),
+              new TableRow({ cantSplit: true, children: [makeCell("-", false, 8, AlignmentType.CENTER), makeCell("Cadangan JP", true, 52), makeCell(`${currentData.alokasiWaktu?.cadanganJp || 0} JP`, true, 20, AlignmentType.CENTER), makeCell("-", false, 20, AlignmentType.CENTER)] })
+            ]
+          }),
+          new Paragraph({ text: "" }),
+          makeSignatureTable()
+        );
+      } else if (type === "prota") {
+        children.push(
+          pText(`PROGRAM PEMBELAJARAN SEMESTER ${currentMeta.semester.toUpperCase()}`, { align: AlignmentType.CENTER, bold: true, size: 24, after: 40 }),
+          pText(`${currentMeta.mapel} • ${currentMeta.kelas} • TP ${currentMeta.tahunPelajaran}`, { align: AlignmentType.CENTER, size: 19, after: 80 }),
+          new Table({
+            width: { size: totalWidth, type: WidthType.DXA },
+            borders: tableBorders,
+            rows: [
+              new TableRow({ children: [makeCell("No", true, 7, AlignmentType.CENTER), makeCell("Kode", true, 11, AlignmentType.CENTER), makeCell("Tujuan Pembelajaran", true, 42), makeCell("Materi Pokok", true, 28), makeCell("JP", true, 12, AlignmentType.CENTER)] }),
+              ...(currentData.prota || []).map(r => new TableRow({ cantSplit: true, children: [makeCell(r.no, false, 7, AlignmentType.CENTER), makeCell(r.kodeTp, false, 11, AlignmentType.CENTER), makeCell(r.tp, false, 42), makeCell(r.materi, false, 28), makeCell(`${r.jp} JP`, false, 12, AlignmentType.CENTER)] }))
+            ]
+          }),
+          new Paragraph({ text: "" }),
+          makeSignatureTable()
+        );
+      } else if (type === "lkpd") {
+        children.push(pText("LEMBAR KERJA PESERTA DIDIK (LKPD)", { align: AlignmentType.CENTER, bold: true, size: 24, after: 60 }));
+        (currentData.lkpd || []).forEach(item => {
+          children.push(
+            pText(`${item.judul}`, { bold: true, size: 22, before: 80, after: 20 }),
+            pText(`Tujuan: ${item.tujuan}`, { size: 20, after: 20 }),
+            pText(item.materiRingkas || "-", { size: 20, after: 30 }),
+            ...(item.tugas || []).map(t => pText(`${t.no}. ${t.soal}\n________________________________________________________________`, { size: 20, before: 20, after: 40 }))
+          );
+        });
       }
 
       const doc = new Document({ sections: [{ properties: { page: { size: { width: 12240, height: 18720 }, margin: { top: 900, right: 900, bottom: 900, left: 900 } } }, children }] });
@@ -1189,9 +1452,16 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
     document.getElementById("btn-excel").addEventListener("click", () => {
       if (!currentData || !window.XLSX) return;
       const wb = window.XLSX.utils.book_new();
-      const rows = [["No", "Materi", "JP"], ...(currentData.alokasiWaktu?.distribusiMateri || []).map(m => [m.no, m.materi, m.jp])];
-      window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(rows), "Alokasi Waktu");
-      window.XLSX.writeFile(wb, `Alokasi_${currentMeta.mapel.replace(/\s+/g, "_")}.xlsx`);
+      const bulanRows = [["No", "Bulan", "Jml Minggu", "Tdk Efektif", "Efektif", "Keterangan"], ...(currentData.alokasiWaktu?.bulanEfektif || []).map((b, i) => [i + 1, b.bulan, b.jumlahMinggu, b.tidakEfektif, b.efektif, b.keterangan || "-"])];
+      window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(bulanRows), "Bulan Efektif");
+
+      const matRows = [["No", "Materi", "JP", "Pertemuan"], ...(currentData.alokasiWaktu?.distribusiMateri || []).map(m => [m.no, m.materi, m.jp, hitungJumlahPertemuanModul(m.jp, currentMeta.jpPerPertemuan)])];
+      window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(matRows), "Distribusi Materi");
+
+      const protaRows = [["No", "Kode TP", "Tujuan Pembelajaran", "Materi", "JP"], ...(currentData.prota || []).map(r => [r.no, r.kodeTp, r.tp, r.materi, r.jp])];
+      window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(protaRows), "PROTA 1 Sem");
+
+      window.XLSX.writeFile(wb, `Perangkat_${currentMeta.mapel.replace(/\s+/g, "_")}_Sem${currentMeta.semesterCode}.xlsx`);
     });
 
     document.getElementById("btn-zip").addEventListener("click", async () => {
@@ -1205,7 +1475,7 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
         const m = modList[i];
         zip.file(`6_MODUL_${m.modulKe}_${m.materi.replace(/[^a-zA-Z0-9]+/g, "_")}.docx`, await createDocxFile("modul", i));
       }
-      window.saveAs(await zip.generateAsync({ type: "blob" }), `Perangkat_${currentMeta.mapel.replace(/\s+/g, "_")}.zip`);
+      window.saveAs(await zip.generateAsync({ type: "blob" }), `Perangkat_${currentMeta.mapel.replace(/\s+/g, "_")}_Sem${currentMeta.semesterCode}.zip`);
     });
 
     document.getElementById("btn-edit").addEventListener("click", (e) => {
@@ -1216,11 +1486,12 @@ Keluarkan HANYA JSON valid dengan kunci: cpUtama, analisisCpTp, atp, iktp, aloka
 
     function renderHistory() {
       const grid = document.getElementById("history-grid");
+      document.getElementById("history-total-size").textContent = `Total: ${historyDocs.length} perangkat`;
       grid.innerHTML = "";
       historyDocs.forEach(item => {
         const div = document.createElement("div");
         div.className = "bg-white p-4 rounded-2xl border border-slate-200 space-y-2";
-        div.innerHTML = `<div class="font-extrabold text-sm">${item.meta.mapel} — ${item.meta.kelas}</div><button class="bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Buka</button>`;
+        div.innerHTML = `<div class="font-extrabold text-sm">${item.meta.mapel} — ${item.meta.kelas}</div><div class="text-xs text-slate-500">Semester ${item.meta.semester} • ${item.createdAt || "-"}</div><button class="bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Buka</button>`;
         div.querySelector("button").addEventListener("click", () => {
           currentMeta = item.meta; currentData = item.data; currentModulIndex = 0;
           renderDocTab("modul"); switchMainView("hasil");
